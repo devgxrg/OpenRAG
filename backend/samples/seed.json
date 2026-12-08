@@ -1,0 +1,2314 @@
+[
+ {
+  "id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+  "filename": "raptor-iclr-2024.pdf",
+  "file_hash": "bef90ad5efc208f8c214dec982b3f4a1",
+  "file_size": 2547113,
+  "processing_stats": {
+   "total_chunks": 131,
+   "pages": 23,
+   "tables": 5,
+   "processing_time": 38.24447011947632
+  },
+  "chunks": [
+   {
+    "content": "----\n\n## Main Contribution\nOur main contribution is the idea of using text summarization to allow retrieval augmentation of context at different scales, and to show its effectiveness in experiments on collections of long documents. Controlled experiments with three language models (UnifiedQA, GPT-3, and GPT-4) show that RAPTOR outperforms current retrieval augmentation. Moreover, RAPTOR coupled with GPT-4, and sometimes even with UnifiedQA, gives new state-of-the-art results on three QA tasks:\n1. Free text response questions on books and movies (NarrativeQA)\n2. NLP papers (QASPER)\n3. Multiple-choice questions based on medium-length passages (QuALITY)\n\n----\n\n## Related Work",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "2",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "# RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval\n\n**Authors:**\nParth Sarthi, Salman Abdullah, Aditi Tuli, Shubh Khanna, Anna Goldie, Christopher D. Manning\nStanford University\nEmail: psarthi@cs.stanford.edu\n\n## ABSTRACT\nRetrieval-augmented language models can better adapt to changes in world state and incorporate long-tail knowledge. However, most existing methods retrieve only short contiguous chunks from a retrieval corpus, limiting holistic understanding of the overall document context. We introduce the novel approach of recursively embedding, clustering, and summarizing chunks of text, constructing a tree with differing levels of summarization from the bottom up. At inference time, our RAPTOR model retrieves from this tree, integrating information across lengthy documents at different levels of abstraction.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "1",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "At inference time, our RAPTOR model retrieves from this tree, integrating information across lengthy documents at different levels of abstraction. Controlled experiments show that retrieval with recursive summaries offers significant improvements over traditional retrieval-augmented LMs on several tasks. On question-answering tasks that involve complex, multi-step reasoning, we show state-of-the-art results; for example, by coupling RAPTOR retrieval with the use of GPT-4, we can improve the best performance on the QuALITY benchmark by 20% in absolute accuracy.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "1",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "## 1 INTRODUCTION\nLarge Language Models (LLMs) have emerged as transformative tools showing impressive performance on many tasks. With the growing size of LLMs, they can serve standalone as very effective knowledge stores, with facts encoded within their parameters (Petroni et al., 2019; Jiang et al., 2020; Talmor et al., 2020; Rae et al., 2021; Hoffmann et al., 2022; Chowdhery et al., 2022; Bubeck et al., 2023; Kandpal et al., 2023) and models can be further improved with fine-tuning on downstream tasks (Roberts et al., 2020). Nevertheless, even a large model does not contain sufficient domain-specific knowledge for particular tasks and the world continues to change, invalidating facts in the LLM. Updating the knowledge of these models through additional fine-tuning or editing is difficult, particularly when dealing with vast text corpora (Lewis et al., 2020; Mitchell et al., 2022).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "1",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "An alternative approach, pioneered in open domain question answering systems (Chen et al., 2017; Yu et al., 2018), is to index large quantities of text, after splitting it into chunks (paragraphs), in a separate information retrieval system. Retrieved information is then presented to the LLM along with the question as context (“retrieval augmentation”, Lewis et al., 2020; Izacard et al., 2022; Min et al., 2023; Ram et al., 2023), making it easy to provide a system with current knowledge particular to some domain and enabling easy interpretability and provenance tracking, whereas the parametric knowledge of LLMs is opaque and difficult to trace back to its source (Akyurek et al., 2022).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "1",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "Nevertheless, existing retrieval-augmented approaches also have flaws. The one we tackle is that most existing methods retrieve only a few short, contiguous text chunks, which limits their ability to represent and leverage large-scale discourse structure. This is particularly relevant for thematic questions that require integrating knowledge from multiple parts of a text, such as understanding an entire book, as in the NarrativeQA dataset (Koˇ y et al., 2018). Consider the fairy tale of Cinderella, and the question “How did Cinderella reach her happy ending?”. The top-k retrieved short contiguous texts will not contain enough context to answer the question.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "1",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "To address this, we design an indexing and retrieval system that uses a tree structure to capture both high-level and low-level details about a text. As shown in Figure 1, our system, RAPTOR, clusters chunks of text, generates text summaries of those clusters, and then repeats, generating a tree from the bottom up. This structure enables RAPTOR to load into an LLM’s context chunks representing the text at different levels so that it can effectively and efficiently answer questions at different levels.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "1",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "5"
+    }
+   },
+   {
+    "content": "# RAPTOR Tree\n\n## Formation of One Tree Layer\n- **Contents of a Node**\n- **Index #8**\n- **Child Nodes:** 2, 3\n- **Text:** summary of nodes 2 and 3\n- **Text Embedding:** 3.1, 4.1, 5.1\n\n### Tree Construction Process\nRAPTOR recursively clusters chunks of text based on their vector embeddings and generates text summaries of those clusters, constructing a tree from the bottom up. Nodes clustered together are siblings; a parent node contains the text summary of that cluster.\n\n----",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "2",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "For querying within this tree, we introduce two distinct strategies: tree traversal and collapsed tree. The tree traversal method traverses the tree layer-by-layer, pruning and selecting the most relevant nodes at each level. The collapsed tree method evaluates nodes collectively across all layers to find the most relevant ones.\n\n### Clustering Algorithm\nClustering plays a key role in building the RAPTOR tree, organizing text segments into cohesive groups. This step groups related content together, which helps the subsequent retrieval process.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "3",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "5"
+    }
+   },
+   {
+    "content": "2. NLP papers (QASPER)\n3. Multiple-choice questions based on medium-length passages (QuALITY)\n\n----\n\n## Related Work\n\n### Why Retrieval?\nRecent advances in hardware and algorithms have indeed expanded the context lengths that models can handle, leading to questions about the need for retrieval systems. However, as noted by Liu et al. and Sun et al., models tend to underutilize long-range context and see diminishing performance as context length increases, especially when pertinent information is embedded within a lengthy context. Moreover, practically, the use of long contexts is expensive and slow. This suggests that selecting the most relevant information for knowledge-intensive tasks is still crucial.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "2",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "### Retrieval Methods\nRetrieval-augmented language models (RALMs) have seen improvements in various components: the retriever, the reader, and end-to-end system training. Retrieval methods have transitioned from traditional term-based techniques like TF-IDF and BM25 to deep learning–based strategies. Some recent work proposes using large language models as retrievers due to their ability to memorize extensive knowledge. Research on the reader component includes Fusion-in-Decoder (FiD), which employs both DPR and BM25 for retrieval and processes passages independently in the encoder, and RETRO, which utilizes cross-chunked attention and chunkwise retrieval to generate text grounded on retrieved context.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "2",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "End-to-end system training work includes:\n- Atlas: fine-tunes an encoder-decoder model in conjunction with the retriever\n- REALM: a bidirectional, masked LM fine-tuned for open-domain question answering\n- RAG (Retrieval-Augmented Generation): integrates pre-trained sequence-to-sequence models with a neural retriever\n- Joint Passage Retrieval (JPR): uses a tree-decoding algorithm to handle passage diversity and relevance in multi-answer retrieval\n- Dense Hierarchical Retrieval (DHR) and Hybrid Hierarchical Retrieval (HHR): advancements in retrieval accuracy by combining document and passage level retrievals and integrating sparse and dense retrieval methods.\n\n----\n\n**Note:** The code for RAPTOR will be released publicly.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "2",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "# Published as a conference paper at ICLR 2024\n\n## Abstract\nDespite a diversity in methods, the retrieving components of models predominantly rely on standard approaches, i.e., chunking corpora and encoding with BERT-based retrievers. Although this approach is widely adopted, Nair et al. (2023) highlights a potential shortcoming: contiguous segmentation might not capture the complete semantic depth of the text. Reading extracted snippets from technical or scientific documents may lack important context making them difficult to read or even misleading. (Cohan &#x26; Goharian, 2017; Newman et al., 2023; Zhang et al., 2023).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "3",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "## Recursive Summarization as Context\nSummarization techniques provide a condensed view of documents, enabling more focused engagement with the content (Angelidis &#x26; Lapata, 2018). The summarization/snippet model by Gao et al. (2023) uses summarizations and snippets of passages, which improves correctness on most datasets but can sometimes be a lossy means of compression. The recursive-abstractive summarization model by Wu et al. (2021) employs task decomposition to summarize smaller text chunks, which are later integrated to form summaries of larger sections. While this method is effective for capturing broader themes, it can miss granular details. LlamaIndex (Liu, 2022) mitigates this issue by similarly summarizing adjacent text chunks but also retaining intermediate nodes thus storing varying levels of detail, keeping granular details.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "3",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "by similarly summarizing adjacent text chunks but also retaining intermediate nodes thus storing varying levels of detail, keeping granular details. However, both methods, due to their reliance on adjacency for grouping or summarizing adjacent nodes, may still overlook distant interdependencies within the text, which we can find and group with RAPTOR.\n\n## 3 METHODS\n\n### Overview of RAPTOR\nBuilding on the idea that long texts often present subtopics and hierarchical structures (Cao &#x26; Wang, 2022; Dong et al., 2023b), RAPTOR addresses the issue of semantic depth and connection in reading by building a recursive tree structure that balances broader thematic comprehension with granular details and which allows nodes to be grouped based on semantic similarity not just order in the text.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "3",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "Construction of the RAPTOR tree begins with segmenting the retrieval corpus into short, contiguous texts of length 100, similar to traditional retrieval augmentation techniques. If a sentence exceeds the 100-token limit, we move the entire sentence to the next chunk, rather than cutting it mid-sentence. This preserves the contextual and semantic coherence of the text within each chunk. These texts are then embedded using SBERT, a BERT-based encoder (multi-qa-mpnet-base-cos-v1) (Reimers &#x26; Gurevych, 2019). The chunks and their corresponding SBERT embeddings form the leaf nodes of our tree structure.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "3",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "To group similar text chunks, we employ a clustering algorithm. Once clustered, a Language Model is used to summarize the grouped texts. These summarized texts are then re-embedded, and the cycle of embedding, clustering, and summarization continues until further clustering becomes infeasible, resulting in a structured, multi-layered tree representation of the original documents. An important aspect of RAPTOR is its computational efficiency. The system scales linearly in terms of both build time and token expenditure, making it suitable for processing large and complex corpora. For a comprehensive discussion on RAPTOR’s scalability, please refer to the Appendix A.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "3",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "One of the unique aspects of our clustering approach is the use of soft clustering, where nodes can belong to multiple clusters without requiring a fixed number of clusters. This flexibility is essential because individual text segments often contain information relevant to various topics, thereby warranting their inclusion in multiple summaries.\n\nOur clustering algorithm is based on Gaussian Mixture Models (GMMs), an approach that offers both flexibility and a probabilistic framework. GMMs assume that data points are generated from a mixture of several Gaussian distributions.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "3",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "6"
+    }
+   },
+   {
+    "content": "# Published as a conference paper at ICLR 2024\n\n## Gaussian Mixture Models (GMMs) for Text Segmentation\n\nGiven a set of \\( N \\) text segments, each represented as a \\( d \\)-dimensional dense vector embedding, the likelihood of a text vector, \\( x \\), given its membership in the \\( k^{th} \\) Gaussian distribution, is denoted by:\n\n\\[\nP(x|k) = N(x; \\mu_k, \\Sigma_k)\n\\]\n\nThe overall probability distribution is a weighted combination:\n\n\\[\nP(x) = \\sum_{k=1}^{K} \\pi_k N(x; \\mu_k, \\Sigma_k)\n\\]\n\nwhere \\( \\pi_k \\) signifies the mixture weight for the \\( k^{th} \\) Gaussian distribution.\n\n### Challenges with High Dimensionality",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "\\]\n\nwhere \\( \\pi_k \\) signifies the mixture weight for the \\( k^{th} \\) Gaussian distribution.\n\n### Challenges with High Dimensionality\n\nThe high dimensionality of vector embeddings presents a challenge for traditional GMMs, as distance metrics may behave poorly when used to measure similarity in high-dimensional spaces (Aggarwal et al., 2001). To mitigate this, we employ Uniform Manifold Approximation and Projection (UMAP), a manifold learning technique for dimensionality reduction (McInnes et al., 2018).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "The number of nearest neighbors parameter, \\( n_{\\text{neighbors}} \\), in UMAP determines the balance between the preservation of local and global structures. Our algorithm varies \\( n_{\\text{neighbors}} \\) to create a hierarchical clustering structure: it first identifies global clusters and then performs local clustering within these global clusters. This two-step clustering process captures a broad spectrum of relationships among the text data, from broad themes to specific details.\n\n### Recursive Clustering\n\nShould a local cluster’s combined context ever exceed the summarization model’s token threshold, our algorithm recursively applies clustering within the cluster, ensuring that the context remains within the token threshold.\n\n### Model Selection with BIC\n\nTo determine the optimal number of clusters, we employ the Bayesian Information Criterion (BIC) for model selection:",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "### Model Selection with BIC\n\nTo determine the optimal number of clusters, we employ the Bayesian Information Criterion (BIC) for model selection:\n\n\\[\n\\text{BIC} = \\ln(N)k - 2 \\ln(\\hat{L})\n\\]\n\n(Schwarz, 1978). The BIC for a given GMM is defined as:\n\n- \\( N \\): the number of text segments (or data points)\n- \\( k \\): the number of model parameters\n- \\( \\hat{L} \\): the maximized value of the likelihood function of the model\n\nIn the context of GMM, the number of parameters \\( k \\) is a function of the dimensionality of the input vectors and the number of clusters.\n\n### Expectation-Maximization Algorithm",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "### Expectation-Maximization Algorithm\n\nWith the optimal number of clusters determined by BIC, the Expectation-Maximization algorithm is then used to estimate the GMM parameters, namely the means, covariances, and mixture weights. While the Gaussian assumption in GMMs may not perfectly align with the nature of text data, which often exhibits a sparse and skewed distribution, our empirical observations suggest that it offers an effective model for our purpose. We run an ablation comparing GMM Clustering with summarizing contiguous chunks and provide details in Appendix B.\n\n## Model-Based Summarization",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "## Model-Based Summarization\n\nAfter clustering the nodes using Gaussian Mixture Models, the nodes in each cluster are sent to a language model for summarization. This step allows the model to transform large chunks of text into concise, coherent summaries of the selected nodes. For our experiments, we use gpt-3.5-turbo to generate the summaries. The summarization step condenses the potentially large volume of retrieved information into a manageable size. We provide statistics on the compression due to the summarization in Appendix C and the prompt used for summarization in Appendix D.\n\n### Summary Quality",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "5"
+    }
+   },
+   {
+    "content": "### Summary Quality\n\nWhile the summarization model generally produces reliable summaries, a focused annotation study revealed that about 4% of the summaries contained minor hallucinations. These did not propagate to parent nodes and had no discernible impact on question-answering tasks. For an in-depth analysis of hallucinations, refer to Appendix E.\n\n## Querying Mechanisms\n\nIn this section, we elaborate on the two querying mechanisms employed by RAPTOR: tree traversal and collapsed tree. These methods offer unique ways of traversing the multi-layered RAPTOR tree to retrieve relevant information, each with its own advantages and trade-offs. We provide the pseudocode of both methods in Appendix F. Note that we embed all nodes using SBERT.\n\n### Tree Traversal Method",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "6"
+    }
+   },
+   {
+    "content": "### Tree Traversal Method\n\nThe tree traversal method first selects the top-k most relevant root nodes based on their cosine similarity to the query embedding. The children of these selected nodes are considered at the next layer, and the top-k nodes are selected from this pool again based on their cosine similarity to the query vector. This process is repeated until we reach the leaf nodes. Finally, the text from all selected nodes is concatenated to form the retrieved context. The algorithm’s steps are outlined below:\n\n1. Start at the root layer of the RAPTOR tree. Compute the cosine similarity between the query embedding and the embeddings of all nodes present at this initial layer.\n2. Choose the top-k nodes based on the highest cosine similarity scores, forming the set \\( S_1 \\).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "7"
+    }
+   },
+   {
+    "content": "# A. Tree Traversal Retrieval\n\n**Query Encoder** + **Query LLM**\n**Answer**\n**Retrieved Context**\n\n**Tree Structure**\n\n----\n\n# B. Collapsed Tree Retrieval\n\n**Query Encoder** + **Query LLM**\n**Answer**\n**Retrieved Context**\n\n**Collapsed Tree Structure**\n\n----\n\n**Figure 2:** Illustration of the tree traversal and collapsed tree retrieval mechanisms. Tree traversal starts at the root level of the tree and retrieves the top-k (here, top-1) node(s) based on cosine similarity to the query vector. At each level, it retrieves the top-k node(s) from the child nodes of the previous layer’s top-k. Collapsed tree collapses the tree into a single layer and retrieves nodes until a threshold number of tokens is reached, based on cosine similarity to the query vector. The nodes on which cosine similarity search is performed are highlighted in both illustrations.\n\n----",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "5",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "----\n\n### Steps for Tree Traversal Retrieval:\n\n1. Proceed to the child nodes of the elements in set S₁. Compute the cosine similarity between the query vector and the vector embeddings of these child nodes.\n2. Select the top k child nodes with the highest cosine similarity scores to the query, forming the set S₂.\n3. Continue this process recursively for d layers, producing sets S₁, S₂, ..., Sd.\n4. Concatenate sets S₁ through Sd to assemble the relevant context to the query.\n\nBy adjusting the depth d and the number of nodes k selected at each layer, the tree traversal method offers control over the specificity and breadth of the information retrieved. The algorithm starts with a broad outlook by considering the top layers of the tree and progressively focuses on finer details as it descends through the lower layers.\n\n----\n\n### Steps for Collapsed Tree Retrieval:",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "5",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "----\n\n### Steps for Collapsed Tree Retrieval:\n\n1. First, collapse the entire RAPTOR tree into a single layer. This new set of nodes, denoted as C, contains nodes from every layer of the original tree.\n2. Next, calculate the cosine similarity between the query embedding and the embeddings of all nodes present in the collapsed set C.\n3. Finally, pick the top-k nodes that have the highest cosine similarity scores with the query. Keep adding nodes to the result set until you reach a predefined maximum number of tokens, ensuring you don’t exceed the model’s input limitations.\n\n----",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "5",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "----\n\nWe tested both approaches on 20 stories from the QASPER dataset. **Figure 3** shows the performance of tree traversal with different top-sizes and collapsed tree with different maximum token numbers. The collapsed tree approach consistently performs better. We believe collapsed tree retrieval is better due to offering greater flexibility than tree traversal; i.e., by searching through all the nodes simultaneously, it retrieves information that is at the correct level of granularity for a given question. In comparison, while using tree traversal with the same values of d and k, the ratio of nodes from each level of the tree will be constant. So, the ratio of higher-order thematic information to granular details will remain the same regardless of the question.\n\n----\n\n**Page Number:** 5",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "5",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "# Published as a conference paper at ICLR 2024\n\n## One drawback, however, of the collapsed tree approach is that it requires cosine similarity search to be performed on all nodes in the tree. However, this can be made more efficient with fast k-nearest neighbor libraries such as FAISS (Johnson et al., 2019).\n\n### Comparison of Querying Methods\n\n| Context Length | Top 1 | Top 3 | Top 5 | Top 7 | Top 9 | Top 11 |\n|----------------|-------|-------|-------|-------|-------|--------|\n| 500 | 8 | | | | | |\n| 1000 | 8 | | | | | |\n| 1500 | 8 | | | | | |\n| 2000 | 8 | | | | | |\n| 2500 | | | | | | |",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "6",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "| 500 | 8 | | | | | |\n| 1000 | 8 | | | | | |\n| 1500 | 8 | | | | | |\n| 2000 | 8 | | | | | |\n| 2500 | | | | | | |\n\nOverall, given the collapsed tree approach’s greater flexibility and its superior performance on the subset of the QASPER dataset, this is the querying approach with which we proceed. Specifically, we use the collapsed tree with 2000 maximum tokens, which approximately equates to retrieving the top-20 nodes. Using a token-based approach ensures the context does not exceed model context constraints as token counts can vary across nodes. For experiments with the UnifiedQA model, we provide 400 tokens of context, as UnifiedQA has a max context length of 512 tokens. We provide the same amount of tokens of context to RAPTOR and to the baselines.\n\n### Results on 20 Stories from the QASPER Dataset",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "6",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "### Results on 20 Stories from the QASPER Dataset\n\nWe conduct a qualitative analysis to understand the benefits of RAPTOR’s retrieval process compared to Dense Passage Retrieval (DPR) methods. Our study focuses on thematic, multi-hop questions using a 1500-word Cinderella fairytale. As illustrated in Figure 4, RAPTOR’s tree-based retrieval allows it to choose nodes from different tree layers, matching the question’s detail level. This approach often yields more relevant and comprehensive information for downstream tasks than DPR. For a detailed discussion and examples, including the text retrieved by both RAPTOR and DPR for specific questions, please refer to the appendix G.\n\n## 4 EXPERIMENTS\n\n### Datasets\n\nWe measure RAPTOR’s performance across three question-answering datasets: NarrativeQA, QASPER, and QuALITY.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "6",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "## 4 EXPERIMENTS\n\n### Datasets\n\nWe measure RAPTOR’s performance across three question-answering datasets: NarrativeQA, QASPER, and QuALITY.\n\n- **NarrativeQA**: A dataset that comprises question-answer pairs based on the full texts of books and movie transcripts, totaling 1,572 documents (Koˇal. et al., 2018; Wu et al., 2021). The NarrativeQA-Story task requires a comprehensive understanding of the entire narrative in order to accurately answer its questions, thus testing the model’s ability to comprehend longer texts in the literary domain. We measure performance on this dataset using the standard BLEU (B-1, B-4), ROUGE (R-L), and METEOR (M) metrics. Please see appendix H for more details on the NarrativeQA evaluation script used in our experiments.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "6",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "- **QASPER**: This dataset includes 5,049 questions across 1,585 NLP papers, with each question probing for information embedded within the full text (Dasigi et al., 2021). The answer types in QASPER are categorized as Answerable/Unanswerable, Yes/No, Abstractive, and Extractive. Accuracy is measured using standard F1.\n\n- **QuALITY**: This dataset consists of multiple-choice questions, each accompanied by context passages averaging approximately 5,000 tokens in length (Pang et al., 2022). This dataset calls for reasoning over the entire document for QA tasks, enabling us to measure the performance of our retrieval system on medium-length documents. The dataset includes a challenging subset, QuALITY-HARD, which contains questions that a majority of human annotators answered incorrectly in a speed-setting. We report accuracies for both the entire test set and the HARD subset.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "6",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "### Controlled Baseline Comparisons\n\nWe first present controlled comparisons using the UnifiedQA 3B as the reader, with SBERT (Reimers &#x26; Gurevych, 2019), BM25 (Robertson et al., 1995; 2009), and DPR (Karpukhin et al., 2020) as the embedding models with and without the RAPTOR tree structure, on three datasets: QASPER, NarrativeQA, and QuALITY. As shown in Tables 1 and 2,",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "6",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "5"
+    }
+   },
+   {
+    "content": "# Conference Paper at ICLR 2024\n\n## Querying Process\nFigure 4 illustrates how RAPTOR retrieves information for two questions about the Cinderella story:\n1. “What is the central theme of the story?”\n2. “How did Cinderella find a happy ending?”\n\nHighlighted nodes indicate RAPTOR’s selections, while arrows point to DPR’s leaf nodes. Notably, RAPTOR’s context often encompasses the information retrieved by DPR, either directly or within higher-layer summaries.\n\n## Results\nOur results demonstrate that RAPTOR, when combined with any retriever, consistently outperforms the respective retriever across all datasets. Since RAPTOR with SBERT has the best performance, we use it in all subsequent experiments.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "7",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "We now compare RAPTOR with BM25 and DPR, using three different LLMs: GPT-3, GPT-4, and UnifiedQA. As shown in Table 3, RAPTOR consistently outperforms BM25 and DPR across all three Language Models on the QASPER dataset. RAPTOR’s F-1 Match scores are:\n- GPT-3: 53.1%\n- GPT-4: 55.7%\n- UnifiedQA: 36.6%\n\nThese scores surpass DPR by margins of:\n- GPT-3: 1.8 points\n- GPT-4: 2.7 points\n- UnifiedQA: 4.5 points\n\nAnd outdo BM25 by:\n- GPT-3: 6.5 points\n- GPT-4: 5.5 points\n- UnifiedQA: 10.2 points\n\nQASPER requires synthesizing information within NLP papers, so it is unsurprising that RAPTOR’s higher-level summary nodes would allow it to outperform methods that can only extract the top-k most similar raw chunks of text, which may not contain the correct response in isolation.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "7",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "## Performance Comparison on NarrativeQA\n### Table 1: NarrativeQA Performance With + Without RAPTOR\nPerformance comparison of various retrieval methods (SBERT, BM25, DPR) with and without RAPTOR on the NarrativeQA dataset, using UnifiedQA-3B as the language model. RAPTOR outperforms baselines of each respective retrieval method.\n\n| Model | ROUGE | BLEU-1 | BLEU-4 | METEOR |\n|---------------------------|--------|--------|--------|--------|\n| SBERT with RAPTOR | 30.87% | 23.50% | 6.42% | 19.20% |\n| SBERT without RAPTOR | 29.26% | 22.56% | 5.95% | 18.15% |\n| BM25 with RAPTOR | 27.93% | 21.17% | 5.70% | 17.03% |\n| BM25 without RAPTOR | 23.52% | 17.73% | 4.65% | 13.98% |\n| DPR with RAPTOR | 30.94% | 23.51% | 6.45% | 19.05% |\n| DPR without RAPTOR | 29.56% | 22.84% | 6.12% | 18.44% |",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "7",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "| DPR with RAPTOR | 30.94% | 23.51% | 6.45% | 19.05% |\n| DPR without RAPTOR | 29.56% | 22.84% | 6.12% | 18.44% |\n\nLikewise, in the QuALITY dataset as shown in Table 4, RAPTOR achieves an accuracy of 62.4%, which is a 2% and 5.1% improvement over DPR and BM25. Similar trends are observed when UnifiedQA is employed, with RAPTOR outperforming DPR and BM25 by 2.7% and 6.7%, respectively.\n\nFinally, in the NarrativeQA dataset, as presented in Table 6, RAPTOR excels across multiple metrics. For ROUGE-L, it surpasses BM25 and DPR by 7.3 and 2.7 points, respectively. In other metrics like BLEU-1, BLEU-4, and METEOR, RAPTOR outperforms BM25 and DPR by margins ranging from 1.7 to 5.8 and 0.7 to 2.1 points, respectively.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "7",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "> Note: For the DPR experiments in Tables 1 and 2, we used the dpr-multiset-base model as opposed to dpr-single-nq-base which was used in the rest of the experiments done earlier. This decision was based on the performance observed in Karpukhin et al. (2020), where dpr-multiset-base showed superior results.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "7",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "# Published as a conference paper at ICLR 2024\n\n## Table 2: QuALITY and QASPER Performance With + Without RAPTOR\nPerformance comparison across the QuALITY and QASPER datasets of various retrieval methods (SBERT, BM25, DPR) with and without RAPTOR. UnifiedQA-3B is used as the language model. RAPTOR outperforms baselines of each respective retrieval method for both datasets.\n\n| Model | Accuracy (QuALITY) | Answer F1 (QASPER) |\n|---------------------------|---------------------|---------------------|\n| SBERT with RAPTOR | 56.6% | 36.70% |\n| SBERT without RAPTOR | 54.9% | 36.23% |\n| BM25 with RAPTOR | 52.1% | 27.00% |\n| BM25 without RAPTOR | 49.9% | 26.47% |\n| DPR with RAPTOR | 54.7% | 32.23% |\n| DPR without RAPTOR | 53.1% | 31.70% |",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "8",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "| BM25 without RAPTOR | 49.9% | 26.47% |\n| DPR with RAPTOR | 54.7% | 32.23% |\n| DPR without RAPTOR | 53.1% | 31.70% |\n\n## Table 3: Controlled comparison of F-1 scores on the QASPER dataset\nUsing three different language models (GPT-3, GPT-4, UnifiedQA 3B) and various retrieval methods. The column \"Title + Abstract\" reflects performance when only the title and abstract of the papers are used for context. RAPTOR outperforms the established baselines BM25 and DPR across all tested language models. Specifically, RAPTOR’s F-1 scores are at least 1.8% points higher than DPR and at least 5.3% points higher than BM25.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "8",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "| Retriever | GPT-3 F-1 Match | GPT-4 F-1 Match | UnifiedQA F-1 Match |\n|-------------------------|------------------|------------------|----------------------|\n| Title + Abstract | 25.2 | 22.2 | 17.5 |\n| BM25 | 46.6 | 50.2 | 26.4 |\n| DPR | 51.3 | 53.0 | 32.1 |\n| RAPTOR | 53.1 | 55.7 | 36.6 |\n\n## Comparison to State-of-the-art Systems\nBuilding upon our controlled comparisons, we examine RAPTOR’s performance relative to other state-of-the-art models. As shown in Table 5, RAPTOR with GPT-4 sets a new benchmark on QASPER, with a 55.7% F-1 score, surpassing the CoLT5 XL’s score of 53.9%.\n\n| Model | GPT-3 Acc. | UnifiedQA Acc. |\n|------------|-------------|-----------------|\n| BM25 | 57.3 | 49.9 |\n| DPR | 60.4 | 53.9 |\n| RAPTOR | 62.4 | 56.6 |\n\n## Table 5: Results on F-1 Match scores of various models on the QASPER dataset",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "8",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "| DPR | 60.4 | 53.9 |\n| RAPTOR | 62.4 | 56.6 |\n\n## Table 5: Results on F-1 Match scores of various models on the QASPER dataset\n\n| Model | F-1 Match |\n|-------------------------------------|-----------|\n| LongT5 XL (Guo et al., 2022) | 53.1 |\n| CoLT5 XL (Ainslie et al., 2023) | 53.9 |\n| RAPTOR + GPT-4 | 55.7 |\n\nFor the NarrativeQA dataset, as represented in Table 6, RAPTOR paired with UnifiedQA sets a new state-of-the-art METEOR score. When compared to the recursively summarizing model by Wu et al. (2021), which also employs UnifiedQA, RAPTOR outperforms it on all metrics. While Wu et al. (2021) rely solely on the summary in the top root node of the tree structure, RAPTOR benefits from its intermediate layers and clustering approaches, which allows it to capture a range of information, from general themes to specific details, contributing to its overall strong performance.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "8",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "## 4.1 CONTRIBUTION OF THE TREE STRUCTURE\nWe examine the contribution of each layer of nodes to RAPTOR’s retrieval capabilities. We hypothesized that upper nodes play a crucial role in handling thematic or multi-hop queries requiring a broader understanding of the text.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "8",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "# Performance Comparison on the NarrativeQA Dataset\n\nTable 6: Performance comparison on the NarrativeQA dataset across multiple models, focusing on four metrics: ROUGE-L, BLEU-1, BLEU-4, and METEOR. RAPTOR, when paired with UnifiedQA 3B, not only surpasses retrieval methods like BM25 and DPR but also sets a new state-of-the-art in the METEOR metric.\n\n| Model | ROUGE-L | BLEU-1 | BLEU-4 | METEOR |\n|----------------------------------------------------|---------|--------|--------|--------|\n| BiDAF (Cisk et al., 2018) | 6.2 | 5.7 | 0.3 | 3.7 |\n| BM25 + BERT (Mou et al., 2020) | 15.5 | 14.5 | 1.4 | 5.0 |\n| Recursively Summarizing Books (Wu et al., 2021) | 21.6 | 22.3 | 4.2 | 10.6 |\n| Retriever + Reader (Izacard &#x26; Grave, 2022) | 32.0 | 35.3 | 7.5 | 11.1 |\n| RAPTOR + UnifiedQA | 30.8 | 23.5 | 6.4 | 19.1 |\n\n# Accuracies of the QuALITY Dataset",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "9",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "| RAPTOR + UnifiedQA | 30.8 | 23.5 | 6.4 | 19.1 |\n\n# Accuracies of the QuALITY Dataset\n\nTable 7: Accuracies of the QuALITY dataset on both the overall test set and the more challenging hard subset. GPT-4 with RAPTOR sets a new state-of-the-art.\n\n| Model | Accuracy | Test Set | Hard Subset |\n|-----------------------------------------------------|----------|----------|-------------|\n| Longformer-base (Beltagy et al., 2020) | 39.5 | 35.3 | |\n| DPR and DeBERTaV3-large (Pang et al., 2022) | 55.4 | 46.1 | |\n| CoLISA (DeBERTaV3-large) (Dong et al., 2023a) | 62.3 | 54.7 | |\n| RAPTOR + GPT-4 | 82.6 | 76.2 | |\n\n# Performance of RAPTOR on Different Tree Layers\n\nTable 8: Performance of RAPTOR when querying different tree layers for Story 1 from the QuALITY dataset. Columns represent different starting points (highest layer) and rows represent different numbers of layers queried.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "9",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "| Layers Queried / Start Layer | Layer 0 (Leaf Nodes) | Layer 1 | Layer 2 |\n|------------------------------|-----------------------|---------|---------|\n| 1 layer | 57.9 | 57.8 | 57.9 |\n| 2 layers | - | 52.6 | 63.15 |\n| 3 layers | - | - | 73.68 |\n\n# Conclusion\n\nIn this paper, we have presented RAPTOR, a novel tree-based retrieval system that augments the parametric knowledge of large language models with contextual information at various levels of abstraction. By employing recursive clustering and summarization techniques, RAPTOR creates a hierarchical tree structure that is capable of synthesizing information across various sections of the retrieval corpora. During the query phase, RAPTOR leverages this tree structure for more effective retrieval.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "9",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "across various sections of the retrieval corpora. During the query phase, RAPTOR leverages this tree structure for more effective retrieval. Our controlled experiments demonstrated that RAPTOR not only outperforms traditional retrieval methods but also sets new performance benchmarks on several question-answering tasks.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "9",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "# Reproducibility Statement\n\n## Language Models for QA and Summarization\nFour language models are used in our RAPTOR experiments: GPT-3 and GPT-4 for QA tasks, and GPT-3.5-turbo for summarization. The gpt-3, gpt-4, and gpt-3.5-turbo models can be accessed via API calls (OpenAI API). UnifiedQA, which is used for QA tasks, is publicly available at Hugging Face.\n\n## Evaluation Datasets\nThe three evaluation datasets used in our experiments—QuALITY, QASPER, and NarrativeQA—are all publicly accessible. These datasets ensure that the retrieval and QA tests conducted in this study can be replicated.\n\n## Source Code\nThe source code for RAPTOR will be publicly available here.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "10",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "# Conference Paper References\n\n## Authors\n- Patrick Lewis\n- Ethan Perez\n- Aleksandra Piktus\n- Fabio Petroni\n- Vladimir Karpukhin\n- Naman Goyal\n- Heinrich Kuttler\n- Mike Lewis\n- Wen-tau Yih\n- Tim Rocktaschel\n- et al.\n\n## Title\nRetrieval-Augmented Generation for Knowledge-Intensive NLP Tasks\n\n## Publication\nAdvances in Neural Information Processing Systems, 33:9459–9474, 2020.\n**URL:** [https://doi.org/10.48550/arXiv.2005.11401](https://doi.org/10.48550/arXiv.2005.11401)\n\n----\n\n## Additional References\n\n1. **Jerry Liu**. LlamaIndex, 2022.\n**URL:** [https://github.com/jerryjliu/llama_index](https://github.com/jerryjliu/llama_index)",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "13",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "## Source Code\nThe source code for RAPTOR will be publicly available here.\n\n# References\n1. Charu C Aggarwal, Alexander Hinneburg, and Daniel A Keim. On the Surprising Behavior of Distance Metrics in High Dimensional Space. In Database Theory—ICDT 2001: 8th International Conference London, UK, January 4–6, 2001 Proceedings 8, pp. 420–434. Springer, 2001. URL: [https://link.springer.com/chapter/10.1007/3-540-44503-x_27](https://link.springer.com/chapter/10.1007/3-540-44503-x_27).\n\n2. Joshua Ainslie, Tao Lei, Michiel de Jong, Santiago Onta ˜ ´ Siddhartha Brahma, Zemlyan- non, Yury skiy, David Uthus, Mandy Guo, James Lee-Thorp, Yi Tay, et al. CoLT5: Faster long-range transformers with conditional computation. arXiv preprint arXiv:2303.09752, 2023. URL: [https://arxiv.org/abs/2303.09752](https://arxiv.org/abs/2303.09752).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "10",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "3. Ekin Akyurek, Tolga Bolukbasi, Frederick Liu, Binbin Xiong, Ian Tenney, Jacob Andreas, and Kelvin Guu. Towards tracing knowledge in language models back to the training data. In Findings of the Association for Computational Linguistics: EMNLP 2022, pp. 2429–2446, Abu Dhabi, United Arab Emirates, December 2022. Association for Computational Linguistics. doi: 10.18653/v1/2022.findings-emnlp.180. URL: [https://aclanthology.org/2022.findings-emnlp.180](https://aclanthology.org/2022.findings-emnlp.180).\n\n4. Stefanos Angelidis and Mirella Lapata. Summarizing opinions: Aspect extraction meets sentiment prediction and they are both weakly supervised. arXiv preprint arXiv:1808.08858, 2018. URL: [https://arxiv.org/abs/1808.08858](https://arxiv.org/abs/1808.08858).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "10",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "5. Manoj Ghuhan Arivazhagan, Lan Liu, Peng Qi, Xinchi Chen, William Yang Wang, and Zhiheng Huang. Hybrid hierarchical retrieval for open-domain question answering. In Anna Rogers, Jordan Boyd-Graber, and Naoaki Okazaki (eds.), Findings of the Association for Computational Linguistics: ACL 2023, pp. 10680–10689, Toronto, Canada, July 2023. Association for Computational Linguistics. doi: 10.18653/v1/2023.findings-acl.679. URL: [https://aclanthology.org/2023.findings-acl.679](https://aclanthology.org/2023.findings-acl.679).\n\n6. Iz Beltagy, Matthew E. Peters, and Arman Cohan. Longformer: The Long-document Transformer, 2020. URL: [https://arxiv.org/abs/2004.05150](https://arxiv.org/abs/2004.05150).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "10",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "7. Sebastian Borgeaud, Arthur Mensch, Jordan Hoffmann, Trevor Cai, Eliza Rutherford, Katie Millikan, George Bm Van Den Driessche, Jean-Baptiste Lespiau, Bogdan Damoc, Aidan Clark, et al. Improving language models by retrieving from trillions of tokens. In International conference on machine learning, pp. 2206–2240. PMLR, 2022. URL: [https://arxiv.org/abs/2112.04426](https://arxiv.org/abs/2112.04426).\n\n8. Tom Brown, Benjamin Mann, Nick Ryder, Melanie Subbiah, Jared D Kaplan, Prafulla Dhariwal, Arvind Neelakantan, Pranav Shyam, Girish Sastry, Amanda Askell, Sandhini Agarwal, Ariel Herbert-Voss, Gretchen Krueger, Tom Henighan, Rewon Child, Aditya Ramesh, Daniel Ziegler, Jeffrey Wu, Clemens Winter, Chris Hesse, Mark Chen, Eric Sigler, Mateusz Litwin, Scott Gray, Benjamin Chess, Jack Clark, Christopher Berner, Sam McCandlish, Alec Radford, Ilya Sutskever, and Dario Amodei.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "10",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "Sigler, Mateusz Litwin, Scott Gray, Benjamin Chess, Jack Clark, Christopher Berner, Sam McCandlish, Alec Radford, Ilya Sutskever, and Dario Amodei. Language Models are Few-Shot Learners. In H. Larochelle, M. Ranzato, R. Hadsell, M.F. Balcan, and H. Lin (eds.), Advances in Neural Information Processing Systems, volume 33, pp. 1877–1901. Curran Associates, Inc.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "10",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "5"
+    }
+   },
+   {
+    "content": "# Conference Paper References\n\n## Published Works\n\n1. **Sparks of Artificial General Intelligence: Early Experiments with GPT-4**\n- Authors: Sebastien Bubeck, Varun Chandrasekaran, Ronen Eldan, Johannes Gehrke, Eric Horvitz, Ece Kamar, Peter Lee, Yin Tat Lee, Yuanzhi Li, Scott Lundberg, et al.\n- Source: arXiv preprint arXiv:2303.12712, 2023\n- URL: arXiv:2303.12712\n\n2. **HIBRIDS: Attention with hierarchical biases for structure-aware long document summarization**\n- Authors: Shuyang Cao and Lu Wang\n- In: Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), pp. 786–807, Dublin, Ireland, May 2022\n- DOI: 10.18653/v1/2022.acl-long.58\n- URL: ACL Anthology",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "11",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "- DOI: 10.18653/v1/2022.acl-long.58\n- URL: ACL Anthology\n\n3. **Reading Wikipedia to Answer Open-Domain Questions**\n- Authors: Danqi Chen, Adam Fisch, Jason Weston, and Antoine Bordes\n- In: Proceedings of the 55th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), pp. 1870–1879, Vancouver, Canada, July 2017\n- DOI: 10.18653/v1/P17-1171\n- URL: ACL Anthology\n\n4. **PaLM: Scaling Language Modeling with Pathways**\n- Authors: Aakanksha Chowdhery, Sharan Narang, Jacob Devlin, Maarten Bosma, Gaurav Mishra, Adam Roberts, Paul Barham, Hyung Won Chung, Charles Sutton, Sebastian Gehrmann, et al.\n- Source: arXiv preprint arXiv:2204.02311, 2022\n- URL: arXiv:2204.02311",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "11",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "- Source: arXiv preprint arXiv:2204.02311, 2022\n- URL: arXiv:2204.02311\n\n5. **Contextualizing citations for scientific summarization using word embeddings and domain knowledge**\n- Authors: Arman Cohan and Nazli Goharian\n- In: Proceedings of the 40th International ACM SIGIR Conference on Research and Development in Information Retrieval, pp. 1133–1136, 2017\n- URL: ACM Digital Library\n\n6. **Transformer-XL: Attentive language models beyond a fixed-length context**\n- Authors: Zihang Dai, Zhilin Yang, Yiming Yang, Jaime Carbonell, Quoc Le, and Ruslan Salakhutdinov\n- In: Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics, pp. 2978–2988, Florence, Italy, July 2019\n- DOI: 10.18653/v1/P19-1285\n- URL: ACL Anthology",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "11",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "- DOI: 10.18653/v1/P19-1285\n- URL: ACL Anthology\n\n7. **FlashAttention: Fast memory-efficient exact attention with IO-Awareness**\n- Authors: Tri Dao, Dan Fu, Stefano Ermon, Atri Rudra, and Christopher Re\n- In: Advances in Neural Information Processing Systems, 35:16344–16359, 2022\n- URL: arXiv:2205.14135\n\n8. **A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers**\n- Authors: Pradeep Dasigi, Kyle Lo, Iz Beltagy, Arman Cohan, Noah A. Smith, and Matt Gardner\n- In: Proceedings of the 2021 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, pp. 4599–4610, Online, June 2021\n- DOI: 10.18653/v1/2021.naacl-main.365\n- URL: ACL Anthology",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "11",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "- DOI: 10.18653/v1/2021.naacl-main.365\n- URL: ACL Anthology\n\n9. **CoLISA: Inner Interaction via Contrastive Learning for Multi-choice Reading Comprehension**\n- Authors: Mengxing Dong, Bowei Zou, Yanling Li, and Yu Hong\n- In: Advances in Information Retrieval: 45th European Conference on Information Retrieval, ECIR 2023, Dublin, Ireland, April 2–6, 2023, Proceedings, Part I, pp. 264–278\n- URL: Springer\n\n10. **A survey on long text modeling with transformers**\n- Authors: Zican Dong, Tianyi Tang, Lunyi Li, and Wayne Xin Zhao\n- Source: arXiv preprint arXiv:2302.14502, 2023\n- URL: arXiv:2302.14502\n\n11. **Enabling large language models to generate text with citations**\n- Authors: Tianyu Gao, Howard Yen, Jiatong Yu, and Danqi Chen\n- Source: arXiv preprint arXiv:2305.14627, 2023\n- URL: arXiv:2305.14627",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "11",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "# Conference Paper References\n\n1. **Mandy Guo, Joshua Ainslie, David Uthus, Santiago Ontanon, Jianmo Ni, Yun-Hsuan Sung, and Yinfei Yang**. LongT5: Efficient text-to-text transformer for long sequences. In *Findings of the Association for Computational Linguistics: NAACL 2022*, pp. 724–736, Seattle, United States, July 2022. Association for Computational Linguistics. doi: 10.18653/v1/2022.findings-naacl.55. URL: [https://aclanthology.org/2022.findings-naacl.55](https://aclanthology.org/2022.findings-naacl.55).\n\n2. **Kelvin Guu, Kenton Lee, Zora Tung, Panupong Pasupat, and Mingwei Chang**. Retrieval Augmented Language Model Pre-Training. In *International Conference on Machine Learning*, pp. 3929–3938. PMLR, 2020. URL: [https://doi.org/10.48550/arXiv.2002.08909](https://doi.org/10.48550/arXiv.2002.08909).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "12",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "3. **Jordan Hoffmann, Sebastian Borgeaud, Arthur Mensch, Elena Buchatskaya, Trevor Cai, Eliza Rutherford, Diego de Las Casas, Lisa Anne Hendricks, Johannes Welbl, Aidan Clark, et al.** Training compute-optimal large language models. *arXiv preprint arXiv:2203.15556*, 2022. URL: [https://arxiv.org/abs/2203.15556](https://arxiv.org/abs/2203.15556).\n\n4. **Gautier Izacard and Edouard Grave**. Distilling Knowledge from Reader to Retriever for Question Answering, 2022. URL: [https://arxiv.org/abs/2012.04584](https://arxiv.org/abs/2012.04584). *arXiv preprint arXiv:2012.04584*.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "12",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "5. **Gautier Izacard, Patrick Lewis, Maria Lomeli, Lucas Hosseini, Fabio Petroni, Timo Schick, Jane Dwivedi-Yu, Armand Joulin, Sebastian Riedel, and Edouard Grave**. Few-shot learning with retrieval augmented language models. *arXiv preprint arXiv:2208.03299*, 2022. URL: [https://arxiv.org/abs/2208.03299](https://arxiv.org/abs/2208.03299).\n\n6. **Zhengbao Jiang, Frank F Xu, Jun Araki, and Graham Neubig**. How can we know what language models know? *Transactions of the Association for Computational Linguistics*, 8:423–438, 2020. URL: [https://arxiv.org/abs/1911.12543](https://arxiv.org/abs/1911.12543).\n\n7. **Jeff Johnson, Matthijs Douze, and Hervé Jegou**. Billion-Scale Similarity Search with GPUs. *IEEE Transactions on Big Data*, 7(3):535–547, 2019. URL: [https://arxiv.org/abs/1702.08734](https://arxiv.org/abs/1702.08734).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "12",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "8. **Nikhil Kandpal, Haikang Deng, Adam Roberts, Eric Wallace, and Colin Raffel**. Large Language Models struggle to learn Long-Tail Knowledge. In *International Conference on Machine Learning*, pp. 15696–15707. PMLR, 2023. URL: [https://proceedings.mlr.press/v202/kandpal23a/kandpal23a.pdf](https://proceedings.mlr.press/v202/kandpal23a/kandpal23a.pdf).\n\n9. **Vladimir Karpukhin, Barlas Oguz, Sewon Min, Patrick Lewis, Ledell Wu, Sergey Edunov, Danqi Chen, and Wen-tau Yih**. Dense Passage Retrieval for Open-Domain Question Answering. In *Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)*, pp. 6769–6781, Online, November 2020. Association for Computational Linguistics. doi: 10.18653/v1/2020.emnlp-main.550. URL: [https://aclanthology.org/2020.emnlp-main.550](https://aclanthology.org/2020.emnlp-main.550).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "12",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "10. **Daniel Khashabi, Sewon Min, Tushar Khot, Ashish Sabharwal, Oyvind Tafjord, Peter Clark, and Hannaneh Hajishirzi**. UNIFIEDQA: Crossing format boundaries with a single QA system. In *Findings of the Association for Computational Linguistics: EMNLP 2020*, pp. 1896–1907, Online, November 2020. Association for Computational Linguistics. doi: 10.18653/v1/2020.findings-emnlp.171. URL: [https://aclanthology.org/2020.findings-emnlp.171](https://aclanthology.org/2020.findings-emnlp.171).\n\n11. **Omar Khattab and Matei Zaharia**. ColBERT: Efficient and effective passage search via contextualized late interaction over BERT. In *Proceedings of the 43rd International ACM SIGIR Conference on Research and Development in Information Retrieval*, pp. 39–48, 2020. URL: [https://arxiv.org/abs/2004.12832](https://arxiv.org/abs/2004.12832).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "12",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "12. **Jonathan Schwarz, Phil Blunsom, Chris Dyer, Hermann, Karl Moritz, and Edward Grefenstette**. The NarrativeQA Reading Comprehension Challenge. *Transactions of the Association for Computational Linguistics*, 6:317–328, 2018. URL: [https://arxiv.org/abs/1712.07040](https://arxiv.org/abs/1712.07040).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "12",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "5"
+    }
+   },
+   {
+    "content": "1. **Jerry Liu**. LlamaIndex, 2022.\n**URL:** [https://github.com/jerryjliu/llama_index](https://github.com/jerryjliu/llama_index)\n\n2. **Nelson F Liu**, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni, and Percy Liang. Lost in the middle: How language models use long contexts.\narXiv preprint arXiv:2307.03172, 2023.\n**URL:** [https://arxiv.org/abs/2307.03172](https://arxiv.org/abs/2307.03172)\n\n3. **Ye Liu**, Kazuma Hashimoto, Yingbo Zhou, Semih Yavuz, Caiming Xiong, and Philip Yu. Dense hierarchical retrieval for open-domain question answering.\nIn Marie-Francine Moens, Xuanjing Huang, Lucia Specia, and Scott Wen-tau Yih (eds.), Findings of the Association for Computational Linguistics: EMNLP 2021, pp. 188–200, Punta Cana, Dominican Republic, November 2021.\nAssociation for Computational Linguistics.\n**DOI:** 10.18653/v1/2021.findings-emnlp.19",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "13",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "Association for Computational Linguistics.\n**DOI:** 10.18653/v1/2021.findings-emnlp.19\n**URL:** [https://aclanthology.org/2021.findings-emnlp.19](https://aclanthology.org/2021.findings-emnlp.19)\n\n4. **Leland McInnes**, John Healy, and James Melville. UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction, 2018.\n**URL:** [https://arxiv.org/abs/1802.03426](https://arxiv.org/abs/1802.03426)\narXiv preprint arXiv:1802.03426.\n\n5. **Sewon Min**, Kenton Lee, Ming-Wei Chang, Kristina Toutanova, and Hannaneh Hajishirzi. Joint passage ranking for diverse multi-answer retrieval.\nIn Marie-Francine Moens, Xuanjing Huang, Lucia Specia, and Scott Wen-tau Yih (eds.), Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing, pp. 6997–7008, Online and Punta Cana, Dominican Republic, November 2021.\nAssociation for Computational Linguistics.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "13",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "Association for Computational Linguistics.\n**DOI:** 10.18653/v1/2021.emnlp-main.560\n**URL:** [https://aclanthology.org/2021.emnlp-main.560](https://aclanthology.org/2021.emnlp-main.560)\n\n6. **Sewon Min**, Weijia Shi, Mike Lewis, Xilun Chen, Wen-tau Yih, Hannaneh Hajishirzi, and Luke Zettlemoyer. Nonparametric masked language modeling.\nIn Findings of the Association for Computational Linguistics: ACL 2023, pp. 2097–2118, Toronto, Canada, July 2023.\nAssociation for Computational Linguistics.\n**DOI:** 10.18653/v1/2023.findings-acl.132\n**URL:** [https://aclanthology.org/2023.findings-acl.132](https://aclanthology.org/2023.findings-acl.132)",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "13",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "**URL:** [https://aclanthology.org/2023.findings-acl.132](https://aclanthology.org/2023.findings-acl.132)\n\n7. **Eric Mitchell**, Charles Lin, Antoine Bosselut, Christopher D Manning, and Chelsea Finn. Memory-based model editing at scale.\nIn International Conference on Machine Learning, pp. 15817–15831. PMLR, 2022.\n**URL:** [https://proceedings.mlr.press/v162/mitchell22a/mitchell22a.pdf](https://proceedings.mlr.press/v162/mitchell22a/mitchell22a.pdf)",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "13",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "**URL:** [https://proceedings.mlr.press/v162/mitchell22a/mitchell22a.pdf](https://proceedings.mlr.press/v162/mitchell22a/mitchell22a.pdf)\n\n8. **Xiangyang Mou**, Mo Yu, Bingsheng Yao, Chenghao Yang, Xiaoxiao Guo, Saloni Potdar, and Hui Su. Frustratingly hard evidence retrieval for QA over books.\nIn Proceedings of the First Joint Workshop on Narrative Understanding, Storylines, and Events, pp. 108–113, Online, July 2020.\nAssociation for Computational Linguistics.\n**DOI:** 10.18653/v1/2020.nuse-1.13\n**URL:** [https://aclanthology.org/2020.nuse-1.13](https://aclanthology.org/2020.nuse-1.13)",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "13",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "5"
+    }
+   },
+   {
+    "content": "**DOI:** 10.18653/v1/2020.nuse-1.13\n**URL:** [https://aclanthology.org/2020.nuse-1.13](https://aclanthology.org/2020.nuse-1.13)\n\n9. **Inderjeet Nair**, Aparna Garimella, Balaji Vasan Srinivasan, Natwar Modani, Niyati Chhaya, Srikrishna Karanam, and Sumit Shekhar. A neural CRF-based hierarchical approach for linear text segmentation.\nIn Findings of the Association for Computational Linguistics: EACL 2023, pp. 883–893, Dubrovnik, Croatia, May 2023.\nAssociation for Computational Linguistics.\n**DOI:** 10.18653/v1/2023.findings-eacl.65\n**URL:** [https://aclanthology.org/2023.findings-eacl.65](https://aclanthology.org/2023.findings-eacl.65)",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "13",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "6"
+    }
+   },
+   {
+    "content": "**URL:** [https://aclanthology.org/2023.findings-eacl.65](https://aclanthology.org/2023.findings-eacl.65)\n\n10. **Benjamin Newman**, Luca Soldaini, Raymond Fok, Arman Cohan, and Kyle Lo. A controllable qa-based framework for decontextualization.\narXiv preprint arXiv:2305.14772, 2023.\n**URL:** [https://arxiv.org/pdf/2305.14772.pdf](https://arxiv.org/pdf/2305.14772.pdf)\n\n11. **OpenAI**. GPT-4 Technical Report.\nArXiv, abs/2303.08774, 2023.\n**URL:** [https://arxiv.org/abs/2303.08774](https://arxiv.org/abs/2303.08774)\n\n12. **Richard Yuanzhe Pang**, Alicia Parrish, Nitish Joshi, Nikita Nangia, Jason Phang, Angelica Chen, Vishakh Padmakumar, Johnny Ma, Jana Thompson, He He, and Samuel Bowman. QuALITY:",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "13",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "7"
+    }
+   },
+   {
+    "content": "# References\n\n1. **Question Answering with Long Input Texts**\nIn Proceedings of the 2022 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, pp. 5336–5358, Seattle, United States, July 2022. Association for Computational Linguistics.\nURL: [https://aclanthology.org/2022.naacl-main.391](https://aclanthology.org/2022.naacl-main.391).\n\n2. **Fabio Petroni, Tim Rocktaschel, Patrick Lewis, Anton Bakhtin, Yuxiang Wu, Alexander H Miller, and Sebastian Riedel**\nLanguage models as knowledge bases?\narXiv preprint arXiv:1909.01066, 2019.\nURL: [https://arxiv.org/abs/1909.01066](https://arxiv.org/abs/1909.01066).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "14",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "# Published as a conference paper at ICLR 2024\n\n## Algorithm 2: Collapsed Tree Algorithm\n\n```plaintext\nfunction COLLAPSEDTREE(tree, query, k, max tokens)\ntree ← flatten(tree) ▷ Flatten tree into 1D\ntop nodes ← []\nfor node in tree do\ntop nodes.append((node, dot product(query, node)))\nend for\ntop nodes ← sorted(top nodes)\nresult ← []\ntotal tokens ← 0\nfor node in top nodes do\nif total tokens + node.token size &#x3C; max tokens then\nresult.append(node)\nend if\ntotal tokens ← total tokens + node.token size\nend for\nreturn result\nend function\n```",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "19",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "arXiv preprint arXiv:1909.01066, 2019.\nURL: [https://arxiv.org/abs/1909.01066](https://arxiv.org/abs/1909.01066).\n\n3. **Jack W Rae, Sebastian Borgeaud, Trevor Cai, Katie Millican, Jordan Hoffmann, Francis Song, John Aslanides, Sarah Henderson, Roman Ring, Susannah Young, et al.**\nScaling language models: Methods, Analysis &#x26; Insights from Training Gopher.\narXiv preprint arXiv:2112.11446, 2021.\nURL: [https://arxiv.org/abs/2112.11446](https://arxiv.org/abs/2112.11446).\n\n4. **Ori Ram, Yoav Levine, Itay Dalmedigos, Dor Muhlgay, Amnon Shashua, Kevin Leyton-Brown, and Yoav Shoham**\nIn-context retrieval-augmented language models.\narXiv preprint arXiv:2302.00083, 2023.\nURL: [https://arxiv.org/abs/2302.00083](https://arxiv.org/abs/2302.00083).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "14",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "arXiv preprint arXiv:2302.00083, 2023.\nURL: [https://arxiv.org/abs/2302.00083](https://arxiv.org/abs/2302.00083).\n\n5. **Nils Reimers and Iryna Gurevych**\nSentence-BERT: Sentence embeddings using Siamese BERT-networks.\nIn Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP), pp. 3982–3992, Hong Kong, China, November 2019. Association for Computational Linguistics.\ndoi: 10.18653/v1/D19-1410.\nURL: [https://aclanthology.org/D19-1410](https://aclanthology.org/D19-1410).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "14",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "doi: 10.18653/v1/D19-1410.\nURL: [https://aclanthology.org/D19-1410](https://aclanthology.org/D19-1410).\n\n6. **Adam Roberts, Colin Raffel, and Noam Shazeer**\nHow Much Knowledge Can You Pack Into the Parameters of a Language Model?\nIn Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP), pp. 5418–5426, Online, November 2020. Association for Computational Linguistics.\ndoi: 10.18653/v1/2020.emnlp-main.437.\nURL: [https://aclanthology.org/2020.emnlp-main.437](https://aclanthology.org/2020.emnlp-main.437).\n\n7. **Stephen Robertson, Hugo Zaragoza, et al.**\nThe Probabilistic Relevance Framework: BM25 and Beyond.\nFoundations and Trends in Information Retrieval, 3(4):333–389, 2009.\nURL: [https://doi.org/10.1561/1500000019](https://doi.org/10.1561/1500000019).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "14",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "Foundations and Trends in Information Retrieval, 3(4):333–389, 2009.\nURL: [https://doi.org/10.1561/1500000019](https://doi.org/10.1561/1500000019).\n\n8. **Stephen E Robertson, Steve Walker, Susan Jones, Micheline M Hancock-Beaulieu, Mike Gatford, et al.**\nOkapi at TREC-3.\nNist Special Publication Sp, 109:109, 1995.\nURL: [https://www.microsoft.com/en-us/research/publication/okapi-at-trec-3/](https://www.microsoft.com/en-us/research/publication/okapi-at-trec-3/).\n\n9. **Devendra Singh Sachan, Mike Lewis, Dani Yogatama, Luke Zettlemoyer, Joelle Pineau, and Manzil Zaheer**\nQuestions are all you need to train a dense passage retriever.\nTransactions of the Association for Computational Linguistics, 11:600–616, 2023.\ndoi: 10.1162/tacl_a_00564.\nURL: [https://aclanthology.org/2023.tacl-1.35](https://aclanthology.org/2023.tacl-1.35).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "14",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "doi: 10.1162/tacl_a_00564.\nURL: [https://aclanthology.org/2023.tacl-1.35](https://aclanthology.org/2023.tacl-1.35).\n\n10. **Gideon Schwarz**\nEstimating the Dimension of a Model.\nThe Annals of Statistics, pp. 461–464, 1978.\nURL: [https://projecteuclid.org/journals/annals-of-statistics/volume-6/issue-2/Estimating-the-Dimension-of-a-Model/10.1214/aos/1176344136.full](https://projecteuclid.org/journals/annals-of-statistics/volume-6/issue-2/Estimating-the-Dimension-of-a-Model/10.1214/aos/1176344136.full).\n\n11. **Karen Spärck Jones**\nA Statistical Interpretation of Term Specificity and its Application in Retrieval.\nJournal of Documentation, 28(1):11–21, 1972.\nURL: [https://doi.org/10.1108/eb026526](https://doi.org/10.1108/eb026526).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "14",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "5"
+    }
+   },
+   {
+    "content": "Journal of Documentation, 28(1):11–21, 1972.\nURL: [https://doi.org/10.1108/eb026526](https://doi.org/10.1108/eb026526).\n\n12. **Simeng Sun, Kalpesh Krishna, Andrew Mattarella-Micke, and Mohit Iyyer**\nDo long-range language models actually use long-range context?\nIn Marie-Francine Moens, Xuanjing Huang, Lucia Specia, and Scott Wen-tau Yih (eds.), Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing, pp. 807–822, Online and Punta Cana, Dominican Republic, November 2021. Association for Computational Linguistics.\ndoi: 10.18653/v1/2021.emnlp-main.62.\nURL: [https://aclanthology.org/2021.emnlp-main.62](https://aclanthology.org/2021.emnlp-main.62).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "14",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "6"
+    }
+   },
+   {
+    "content": "doi: 10.18653/v1/2021.emnlp-main.62.\nURL: [https://aclanthology.org/2021.emnlp-main.62](https://aclanthology.org/2021.emnlp-main.62).\n\n13. **Zhiqing Sun, Xuezhi Wang, Yi Tay, Yiming Yang, and Denny Zhou**\nRecitation-augmented language models.\narXiv preprint arXiv:2210.01296, 2022.\nURL: [https://arxiv.org/abs/2210.01296](https://arxiv.org/abs/2210.01296).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "14",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "7"
+    }
+   },
+   {
+    "content": "# Published as a conference paper at ICLR 2024\n\n## References\n\n1. Alon Talmor, Yanai Elazar, Yoav Goldberg, and Jonathan Berant. oLMpics– on what language model pre-training captures. Transactions of the Association for Computational Linguistics, 8: 743–758, 2020. URL: [https://arxiv.org/abs/1912.13283](https://arxiv.org/abs/1912.13283).\n\n2. Boxin Wang, Wei Ping, Peng Xu, Lawrence McAfee, Zihan Liu, Mohammad Shoeybi, Yi Dong, Oleksii Kuchaiev, Bo Li, Chaowei Xiao, et al. Shall we pretrain autoregressive language models with retrieval? a comprehensive study. arXiv preprint arXiv:2304.06762, 2023. URL: [https://arxiv.org/abs/2304.06762](https://arxiv.org/abs/2304.06762).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "15",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "result.append(node)\nend if\ntotal tokens ← total tokens + node.token size\nend for\nreturn result\nend function\n```\n\n### Question: What is the central theme of the story?\n**RAPTOR**: Fairy Godmother helps Cinderella attend a ball by transforming her rags. Cinderella impresses the Prince at the ball. She loses track of time and has to run home alone in the darkness. The Prince is unable to find Cinderella and goes in search of her. She forgave her sisters and treated them always very kindly, and the Prince had great cause to be glad that he had found the glass slipper.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "19",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "3. Jeff Wu, Long Ouyang, Daniel M. Ziegler, Nisan Stiennon, Ryan Lowe, Jan Leike, and Paul Christiano. Recursively Summarizing Books with Human Feedback, 2021. URL: [https://arxiv.org/abs/2109.10862](https://arxiv.org/abs/2109.10862).\n\n4. Adams Wei Yu, David Dohan, Minh-Thang Luong, Rui Zhao, Kai Chen, Mohammad Norouzi, and Quoc V. Le. QANet: Combining Local Convolution with Global Self-Attention for Reading Comprehension, 2018. URL: [https://arxiv.org/abs/1804.09541](https://arxiv.org/abs/1804.09541).\n\n5. Wenhao Yu, Dan Iter, Shuohang Wang, Yichong Xu, Mingxuan Ju, Soumya Sanyal, Chenguang Zhu, Michael Zeng, and Meng Jiang. Generate rather than retrieve: Large Language Models are strong context generators, 2022. URL: [https://arxiv.org/abs/2209.10063](https://arxiv.org/abs/2209.10063).",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "15",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "6. Shiyue Zhang, David Wan, and Mohit Bansal. Extractive is not faithful: An investigation of broad unfaithfulness problems in extractive summarization. In Anna Rogers, Jordan Boyd-Graber, and Naoaki Okazaki (eds.), Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), pp. 2153–2174, Toronto, Canada, July 2023. Association for Computational Linguistics. doi: 10.18653/v1/2023.acl-long.120. URL: [https://aclanthology.org/2023.acl-long.120](https://aclanthology.org/2023.acl-long.120).\n\n----\n\n## A SCALABILITY AND COMPUTATIONAL EFFICIENCY OF THE TREE-BUILDING PROCESS",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "15",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "----\n\n## A SCALABILITY AND COMPUTATIONAL EFFICIENCY OF THE TREE-BUILDING PROCESS\n\nTo assess the computational efficiency and cost-effectiveness of RAPTOR’s tree-building process, we conducted experiments on a consumer-grade laptop, specifically an Apple M1 Mac with 16GB of RAM. These experiments aimed to demonstrate the scalability and feasibility of RAPTOR on typical hardware. We varied the context length from 12,500 to 78,000 tokens and measured both the token expenditure and the time required to complete the tree-building process, from initial splitting and embedding to the construction of the final root node.\n\n### Token Expenditure",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "15",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "### Token Expenditure\n\nWe empirically investigated the relationship between the initial document length and the total number of tokens expended during the tree-building process, which includes both the prompt and completion tokens. The document lengths varied significantly across the three datasets.\n\n#### Figure 5: Token cost as a function of document length for QASPER, NarrativeQA, and QuALITY.\n\n| Document Length (Tokens) | QASPER | Narrative OA | Quality |\n|--------------------------|--------|--------------|---------|\n| 0 | 0 | 0 | 2000 |\n| 5000 | 10000 | 100000 | 4000 |\n| 10000 | 20000 | 200000 | 6000 |\n| 20000 | 30000 | 300000 | 8000 |\n| 30000 | 40000 | 400000 | 12000 |\n| 40000 | 600000 | | |\n\nRAPTOR tree construction costs scale linearly with document length for each of the datasets.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "15",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "# Published as a conference paper at ICLR 2024\n\n## Datasets Examined\n- QuALITY\n- QASPER\n- NarrativeQA\n\n### Figure 5\nIllustrates a clear linear correlation between the initial document length and the total token expenditure, emphasizing that RAPTOR maintains a linear token scaling regardless of document complexity or length.\n\n### Figure 6\nBuild time as a function of document length for documents of up to 80,000 tokens. RAPTOR tree construction time scales linearly with document length for each of the datasets.\n\n#### Build Time\nWe also empirically observed a consistent linear trend between the document length and the build time, as shown in Figure 6. This suggests that RAPTOR scales linearly in terms of time, making it a viable solution for efficiently processing large corpora of varying lengths.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "16",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "## Conclusion\nOverall, our empirical results indicate that RAPTOR scales both in terms of tokens expended and build time. Even as the complexity and volume of the input text grow, the cost of constructing the tree scales predictably and linearly. This demonstrates that RAPTOR is computationally efficient and well-suited for processing large and diverse corpora.\n\n## Ablation Study on Clustering Mechanism in RAPTOR\n\nTo assess the effectiveness of the clustering mechanism in our RAPTOR approach, we conducted an ablation study on the QuALITY dataset. This study compares RAPTOR’s performance with a balanced tree-style encoding and summarization of contiguous chunks, in contrast to our standard clustering method.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "16",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "### B.1 Methodology\nBoth configurations in this ablation study utilized SBERT embeddings and UnifiedQA to maintain consistency in retrieval. For RAPTOR, we employed our typical clustering and summarization process. In contrast, the alternative setup involved creating a balanced tree by recursively encoding and summarizing contiguous text chunks. We determined the window size for this setup based on the average cluster size observed in RAPTOR, which is approximately 6.7 nodes. Hence, we chose a window size of 7 nodes. The collapsed tree approach was applied for retrieval in both models.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "16",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "### B.2 Results &#x26; Discussion\nThe results of the ablation study are presented in Table 9. The results from this ablation study clearly indicate an improvement in accuracy when employing RAPTOR’s clustering mechanism over the recency-based tree approach. This finding substantiates our hypothesis that the clustering strategy in RAPTOR is more effective in capturing homogeneous content for summarization, thereby enhancing the overall retrieval performance.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "16",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "**DPR**: Two mice were turned into footmen; four grasshoppers into white horses. Next, the Fairy touched Cinderella’s rags, and they became rich satin robes, trimmed with point lace. Alas! the clock had struck Eleven. She found no coach, only a pumpkin, and the rat and mice ran quickly away when they saw her; while all her fine dress turned to rags, and she had to run home alone. They told her a beautiful Princess had been at the ball, with whom the Prince was delighted. They did not know it was Cinderella.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "19",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "# Published as a conference paper at ICLR 2024\n\n## Table 9: Ablation study results comparing RAPTOR with a recency-based tree approach\n\n| Configuration | Accuracy |\n|--------------------------------------------------------|----------|\n| RAPTOR + SBERT embeddings + UnifiedQA | 56.6% |\n| Recency-based tree + SBERT embeddings + UnifiedQA | 55.8% |\n\n## C DATASET STATISTICS AND COMPRESSION RATIOS\n\nThe average ratio of the summary length to the sum of child node lengths across all datasets is 0.28, indicating a 72% compression rate. On average, the summary length is 131 tokens, and the average child node length is 86 tokens. Below are the detailed statistics for all three datasets:\n\n### Table 10: Statistics of Average Summary Length and Child Node Length Across Datasets",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "17",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "### Table 10: Statistics of Average Summary Length and Child Node Length Across Datasets\n\n| Dataset | Avg. Summary Length (tokens) | Avg. Child Node Length (tokens) | Avg. # of Child Nodes Per Parent | Avg. Compression Ratio (%) |\n|---------------|-------------------------------|----------------------------------|----------------------------------|-----------------------------|\n| All Datasets | 131 | 85.6 | 6.7 | 28 |\n| QuALITY | 124.4 | 87.9 | 5.7 | 28 |\n| NarrativeQA | 129.7 | 85.5 | 6.8 | 27 |\n| QASPER | 145.9 | 86.2 | 5.7 | 35 |\n\n## D SUMMARIZATION PROMPT\n\n### Table 11: Prompt for Summarization\n\n| Role | Content |\n|--------|---------------------------------------------------------------------------------------------|\n| system | You are a Summarizing Text Portal |\n| user | Write a summary of the following, including as many key details as possible: {context}: |",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "17",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "| system | You are a Summarizing Text Portal |\n| user | Write a summary of the following, including as many key details as possible: {context}: |\n\n## E HALLUCINATION ANALYSIS\n\nTo assess the quality and accuracy of the summarizations within our RAPTOR model, we conducted an analysis focusing on hallucinations in the generated summaries. The summaries were generated by gpt-3.5-turbo and subsequently annotated to quantify the rates of hallucinations, to examine whether such inaccuracies propagate to parent nodes, and to evaluate their impact on question-answering (QA) tasks.\n\n### E.1 METHODOLOGY\n\nWe randomly sampled 150 nodes across 40 stories and evaluated them for hallucinations. This sampling strategy provides a broad view of the model’s performance across different contexts. Each node was annotated by hand, and it was determined if it contained a hallucination.\n\n### E.2 FINDINGS",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "17",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "### E.2 FINDINGS\n\nOut of the 150 nodes sampled, 4% (6 nodes) contained some form of hallucination. Most commonly, these hallucinations originated from the model adding minor information possibly from its training data that was not present in the text being summarized, or from incorrectly extrapolating some information when creating the summary.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "17",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "# Published as a conference paper at ICLR 2024\n\n## Example:\n### Text of the child nodes:\n“And you will come with me to my people? We may live here among them, and you will be a great warrior–oh, when Jor dies you may even be chief, for there is none so mighty as my warrior...” But your father will not permit it–Jor, my father, High Chief of the Galus, will not permit it, for like me you are cos-ata-lo. Oh, Co-Tan, if we but could!... Bradley noticed that she spoke in English–broken English like Co-Tan’s but equally appealing.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "18",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "### Summary in parent:\nThe protagonist, Bradley, is being asked by Co-Tan to stay with her people and become a great warrior, but he refuses and must return to his own country. Tom Billings of Santa Monica arrives and tells them he came to search for a man named Bowen J. Tyler, Jr. Ajor, Co-Tan’s sister, is excited about the possibility of going to Tom’s country to see strange and wonderful things...\n\n### Note on hallucination:\nThe hallucination here is that the summary states that Jr. Ajor and Co-Tan are sisters, but does not explicitly mention or imply this. Upon reviewing all parent nodes, we found that hallucinations did not propagate to higher layers. Generally, the hallucinations were minor and did not alter the thematic interpretation of the text.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "18",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "## E.3 IMPACT ON QA TASKS\nIn our findings, hallucinations had no discernible impact on the performance of QA tasks. This suggests that hallucination is not a major concern for the summarization component in our RAPTOR architecture.\n\n## F PSEUDOCODE FOR RETRIEVAL METHODS\n### Algorithm 1 Tree Traversal Algorithm\n```plaintext\nfunction TRAVERSETREE(tree, query, k)\nScurrent ← tree.layer[0]\nfor layer in range(tree.num layers) do\ntopₖ ← []\nfor node in Scurrent do\nscore ← dot product(query, node)\ntop k.append((node, score))\nend for\nSlayer ← sorted(top k)[:k].nodes\nScurrent ← Slayer\nend for\nreturn S₀ ∪ S₁ ∪ S₂ ∪ . . . ∪ Sₖ\nend function\n```",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "18",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "top k.append((node, score))\nend for\nSlayer ← sorted(top k)[:k].nodes\nScurrent ← Slayer\nend for\nreturn S₀ ∪ S₁ ∪ S₂ ∪ . . . ∪ Sₖ\nend function\n```\n\n## G QUALITATIVE ANALYSIS\nTo qualitatively examine RAPTOR’s retrieval process, we test it on thematic, multi-hop questions about a 1500-word version of the fairytale Cinderella. We compare the context retrieved by RAPTOR with the context retrieved by Dense Passage Retrieval (DPR). Figure 4 in the main paper details the retrieval process within RAPTOR’s tree structure for two questions. The nodes that RAPTOR selects for each question are highlighted, while the leaf nodes that DPR selects for the same question are indicated with arrows. This comparison illustrates the advantage of RAPTOR’s tree structure. RAPTOR selects nodes from different layers depending on the level of granularity required by the context.\n\n----",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "18",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "----\n\nThis document contains a structured overview of the findings and methodologies discussed in the conference paper, including examples, summaries, pseudocode, and qualitative analysis.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "18",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "### Question: How does Cinderella find a happy ending?\n**RAPTOR**: The story of Cinderella involves her godmother, a fairy, who transforms a pumpkin into a grand coach with her wand and allows Cinderella to attend the ball. However, Cinderella must return home before the clock strikes eleven or her dress will turn back into rags. Cinderella impresses the Prince at the ball but leaves before he can find out who she is. The Prince searched for the owner of a lost glass slipper and found it belonged to Cinderella. She forgave her sisters and the Prince was glad to have found her.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "19",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "**DPR**: The clock had struck Eleven. The Prince was very much surprised when he missed Cinderella again, and leaving the ball, went in search of her. The Fairy touched Cinderella’s rags, and they became rich satin robes, trimmed with point lace. Her old shoes became a charming pair of glass slippers, which shone like diamonds. “Now go to the ball, my love,” she said, “and enjoy yourself. But remember, you must leave the room before the clock strikes eleven. If you do not, your dress will return to its original rags.”\n\n### Table 12: Relevant excerpts from text retrieved by RAPTOR and DPR for the questions on the fairytale Cinderella.\n\nThe information retrieved by DPR is often included in the context retrieved by RAPTOR, either directly as a leaf node or indirectly as part of a summary from a higher layer.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "19",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "The first question examined is “How does Cinderella find a happy ending?”, a multi-hop question best answered by synthesizing information from various text segments. To control for the language model’s potential familiarity with the Cinderella story, it was instructed to rely solely on the retrieved information for its answers. Table 13 shows the text retrieved by both RAPTOR and DPR for this question. RAPTOR’s context succinctly describes Cinderella’s journey to happiness, while DPR’s leaf nodes primarily focus on her initial transformation. The difference in retrieved information.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "19",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "5"
+    }
+   },
+   {
+    "content": "# Published as a conference paper at ICLR 2024\n\n## Abstract\n\nThe paper discusses the impact of different retrieval mechanisms on the performance of GPT-4 in answering questions about narratives. It compares RAPTOR and DPR in terms of the context they provide for generating answers.\n\n### Key Findings\n\n1. **Contextual Impact on Answers**:\n- When provided with RAPTOR’s context, GPT-4 generates a detailed answer about Cinderella's happy ending.\n- In contrast, with DPR’s context, GPT-4 cannot determine the conclusion due to insufficient information.\n\n2. **Thematic Understanding**:\n- For the question regarding the central theme of the story, RAPTOR retrieves comprehensive descriptions of the narrative, while DPR focuses on a narrow subset.\n- GPT-4's responses vary significantly based on the context provided, showcasing RAPTOR's superiority in retrieval.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "20",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "- GPT-4's responses vary significantly based on the context provided, showcasing RAPTOR's superiority in retrieval.\n\n3. **Qualitative Analysis**:\n- RAPTOR outperforms prior mechanisms by retrieving more relevant and exhaustive information, enhancing performance on downstream tasks.\n\n4. **Narrative Creation**:\n- A 2600-word story was created, accompanied by questions about its narrative and theme. An excerpt is provided below.\n\n### Excerpt from “The Eager Writer”:",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "20",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "### Excerpt from “The Eager Writer”:\n\nEthan’s passion for writing had always been a part of him. As a child, he would often scribble stories and poems in his notebook, and as he grew older, his love for writing only intensified. His evenings were often spent in the dim light of his room, typing away at his laptop. He had recently taken a job as a content writer for an online marketing firm to pay the bills, but his heart still longed for the world of storytelling. However, like many aspiring writers, he struggled to find a foothold in the industry. It was during this time that he stumbled upon the Pathways app, which offered a platform for people in similar professions to connect and share knowledge. Ethan saw an opportunity to meet others who shared his passion and could offer guidance and mentorship.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "20",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "professions to connect and share knowledge. Ethan saw an opportunity to meet others who shared his passion and could offer guidance and mentorship. He quickly signed up and was surprised by the number of writers he found on the platform, from well-established professionals to beginners just starting out in the business.\n\n### Narrative QA Evaluation Script\n\nSeveral modifications were made to AllenNLP’s evaluation script to better fit the evaluation needs:\n\n- **Added Smoothing**: Smoothing was incorporated to handle cases where the BLEU score is zero due to no n-gram matches occurring in the reference text. A BLEU score of zero skews the results, leading to an overly harsh evaluation for rare or novel phrases.\n\n### References\n\n- AllenNLP Documentation: [docs.allennlp.org/models/main/models/rc/tools/narrativeqa/](docs.allennlp.org/models/main/models/rc/tools/narrativeqa/)",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "20",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "# Published as a conference paper at ICLR 2024\n\n## Key Modifications in Evaluation Metrics\n\n- **Smoothing Function**: Implemented to prevent BLEU scores from dropping to zero, ensuring a more equitable evaluation.\n\n- **Modified BLEU-4 Weighting**:\n- Original weighting: (0, 0, 0, 1) - focused solely on 4-gram matches.\n- New weighting: (0.25, 0.25, 0.25, 0.25) - distributes weight evenly across all n-gram levels for a balanced evaluation.\n\n- **Tokenization before Mapping in METEOR Calculation**:\n- Original method: Simple split and map.\n- Improved method: Tokenization followed by mapping, enhancing accuracy by respecting linguistic boundaries.\n\n## Story Analysis: Cinderella",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "21",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "- Improved method: Tokenization followed by mapping, enhancing accuracy by respecting linguistic boundaries.\n\n## Story Analysis: Cinderella\n\n### Question: What is the central theme of the story?\n- **RAPTOR**: Fairy Godmother helps Cinderella attend a ball by transforming her rags. Cinderella impresses the Prince at the ball but loses track of time and must run home alone. The Prince searches for her, and she forgives her sisters, leading to a happy ending.\n\n- **DPR**: Two mice become footmen, and grasshoppers turn into horses. The Fairy transforms Cinderella’s rags into satin robes. However, when the clock strikes Eleven, her dress turns back to rags, and she runs home. The Prince, unaware of her identity, searches for the beautiful Princess.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "21",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "### Question: How does Cinderella find a happy ending?\n- **RAPTOR**: Cinderella's Fairy Godmother transforms a pumpkin into a coach, allowing her to attend the ball. She must leave before eleven, or her dress will revert. After impressing the Prince, he searches for her using a lost glass slipper, leading to their reunion and her forgiveness of her sisters.\n\n- **DPR**: The clock strikes Eleven, and the Prince searches for Cinderella after losing her again. The Fairy transforms her rags into beautiful robes and glass slippers. She is reminded to leave before the clock strikes eleven to avoid losing her magical attire.\n\n### Table 13: Relevant excerpts from text retrieved by RAPTOR and DPR for the questions on the fairytale Cinderella.\n\n----\n\n## Analysis of Different Layers on RAPTOR’s Performance\n\n### I.1 How Do Different Layers Impact Performance?",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "21",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "----\n\n## Analysis of Different Layers on RAPTOR’s Performance\n\n### I.1 How Do Different Layers Impact Performance?\n\nThis section presents a detailed breakdown of RAPTOR’s retrieval performance when querying different layers of the hierarchical tree structure for various stories. The following tables validate the utility of RAPTOR’s multi-layered structure for diverse query requirements.\n\n### Table 14: Performance of RAPTOR when querying different layers of the tree for Story 2.\n\n| Layers Queried / Start Layer | Layer 0 (Leaf Nodes) | Layer 1 | Layer 2 |\n|------------------------------|-----------------------|---------|---------|\n| 1 layer | 58.8 | 47.1 | 41.1 |\n| 2 layers | - | 64.7 | 52.9 |\n| 3 layers | - | - | 47.1 |\n\n----",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "21",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "| 1 layer | 58.8 | 47.1 | 41.1 |\n| 2 layers | - | 64.7 | 52.9 |\n| 3 layers | - | - | 47.1 |\n\n----\n\nThis document outlines the modifications made to evaluation metrics and analyzes the performance of RAPTOR in retrieving information from different layers of a hierarchical structure, specifically in the context of the Cinderella story.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "21",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "# Published as a conference paper at ICLR 2024\n\n## Figure 7: Histogram\nHistogram showing the percentage of nodes retrieved from different layers of the RAPTOR tree across three datasets (NarrativeQA, Quality, and Qasper) using three retrievers (SBERT, BM25, and DPR). The data indicate that a substantial portion of the nodes contributing to the final retrieval comes from non-leaf layers, with a notable percentage from the first and second layers, highlighting the importance of RAPTOR’s hierarchical summarization in the retrieval process.\n\n## Table 15: Performance of RAPTOR when querying different layers of the tree for Story 3\n\n| Layers Queried / Start Layer | Layer 0 (Leaf Nodes) | Layer 1 | Layer 2 |\n|------------------------------|-----------------------|---------|---------|\n| 1 layer | 66.6 | 61.1 | 61.1 |\n| 2 layers | - | 66.6 | 66.6 |\n| 3 layers | - | - | 83.3 |",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "22",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "| 1 layer | 66.6 | 61.1 | 61.1 |\n| 2 layers | - | 66.6 | 66.6 |\n| 3 layers | - | - | 83.3 |\n\n## Table 16: Performance of RAPTOR when querying different layers of the tree for Story 4\n\n| Layers Queried / Start Layer | Layer 0 (Leaf Nodes) | Layer 1 |\n|------------------------------|-----------------------|---------|\n| 1 layer | 94.7 | 84.2 |\n| 2 layers | - | 89.4 |\n\n## Table 17: Performance of RAPTOR when querying different layers of the tree for Story 5\n\n| Layers Queried / Start Layer | Layer 0 (Leaf Nodes) | Layer 1 |\n|------------------------------|-----------------------|---------|\n| 1 layer | 57.9 | 47.3 |\n| 2 layers | - | 68.4 |\n\n## I.2 WHICH LAYERS DO RETRIEVED NODES COME FROM?",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "22",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "| 1 layer | 57.9 | 47.3 |\n| 2 layers | - | 68.4 |\n\n## I.2 WHICH LAYERS DO RETRIEVED NODES COME FROM?\n\nWe further conduct an ablation study across all three datasets and across three different retrievers with RAPTOR with the collapsed tree retrieval to examine the layers from which the retrieved nodes originate. We observe that between 18.5% to 57% of the retrieved nodes come from non-leaf nodes. As illustrated in Figure 7, the retrieval pattern across layers reveals the importance of RAPTOR’s multi-layered tree structure. Notably, a significant percentage of the nodes retrieved by RAPTOR using the DPR retriever for the NarrativeQA dataset come from the first and second layers of the tree, as opposed to the leaf nodes. This pattern is consistent across the other datasets and retrievers, albeit with varying percentages.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "22",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "## Table 18: Percentage of nodes from non-leaf nodes across different datasets and retrievers\n\n| Dataset | DPR | SBERT | BM25 |\n|---------------|----------|----------|----------|\n| NarrativeQA | 57.36% | 36.78% | 34.96% |\n| Quality | 32.28% | 24.41% | 32.36% |\n| Qasper | 22.93% | 18.49% | 22.76% |",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "22",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "# Conference Paper at ICLR 2024\n\n## Tables\n\n### Table 19: Percentage of Nodes from Different Layers with DPR as the Retriever\n\n| Layer | NarrativeQA | Quality | Qasper |\n|-------|-------------|---------|--------|\n| 0 | 42.64% | 67.71% | 77.07% |\n| 1 | 45.00% | 29.43% | 21.88% |\n| 2 | 10.57% | 2.85% | 1.05% |\n| 3 | 1.78% | - | - |\n| 4 | 0.003% | - | - |\n\n### Table 20: Percentage of Nodes from Different Layers with SBERT as the Retriever\n\n| Layer | NarrativeQA | Quality | Qasper |\n|-------|-------------|---------|--------|\n| 0 | 63.22% | 75.59% | 81.51% |\n| 1 | 31.51% | 22.78% | 17.84% |\n| 2 | 4.85% | 1.63% | 0.65% |\n| 3 | 0.42% | - | - |\n\n### Table 21: Percentage of Nodes from Different Layers with BM25 as the Retriever",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "23",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "| 2 | 4.85% | 1.63% | 0.65% |\n| 3 | 0.42% | - | - |\n\n### Table 21: Percentage of Nodes from Different Layers with BM25 as the Retriever\n\n| Layer | NarrativeQA | Quality | Qasper |\n|-------|-------------|---------|--------|\n| 0 | 65.04% | 67.64% | 77.24% |\n| 1 | 28.79% | 28.85% | 21.57% |\n| 2 | 5.36% | 3.51% | 1.19% |\n| 3 | 0.81% | - | - |\n\n----\n\nThis document contains tables summarizing the performance of different retrievers across various layers for the datasets NarrativeQA, Quality, and Qasper.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "23",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "Table 1 on page 2:\nHeaders: asaconferencepaperatICLR2024\nRAPTOR Tree Formation of one tree layer Contents of a node\n6 7 8 Index #8\nRoot layer 9 10 2. Summarization Child Nodes: 2, 3\nby LLM\nText: summary of\n6 7 8 3 5 1 4 5 2 3 nodes 2 and 3\nText Embedding\nLeaf layer 1 2 3 4 5 1.Clustering 3\n.1\n4\n1 2 3 4 5 .1\n5\nText chunks",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "2",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "Table 4 on page 2:\nHeaders: 9 10",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "2",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "3",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "Table 5 on page 2:\nHeaders: 2. Summarization\nby LLM\n| | 3 5",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "2",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "4",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "Table 1 on page 19:\nHeaders: Question:Whatisthecentralthemeofthestory?\nRAPTOR | FairyGodmotherhelpsCinderellaattendaballbytransformingherrags... Cinderella\nimpressesthePrinceattheball... shelosestrackoftimeandhastorunhomealonein\nthedarkness. ThePrinceisunabletofindCinderellaandgoesinsearchofher... She\nforgavehersisters,andtreatedthemalwaysverykindly,andthePrincehadgreatcause\ntobegladthathehadfoundtheglassslipper.\nDPR | Two mice were turned into footmen; four grasshoppers into white horses. Next, the\nFairytouchedCinderella’srags,andtheybecamerichsatinrobes,trimmedwithpoint\nlace. ... Alas! theclockhadstruckEleven. Shefoundnocoach,onlyapumpkin,and\ntheratandmiceranquicklyawaywhentheysawher;whileallherfinedressturnedto\nrags,andshehadtorunhomealone...TheytoldherabeautifulPrincesshadbeenat\ntheball,withwhomthePrincewasdelighted.TheydidnotknowitwasCinderella.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "19",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "rags,andshehadtorunhomealone...TheytoldherabeautifulPrincesshadbeenat\ntheball,withwhomthePrincewasdelighted.TheydidnotknowitwasCinderella.\nQuestion:HowdoesCinderellafindahappyending? |\nRAPTOR | The story of Cinderella involves her godmother, a fairy, who transforms a pumpkin\nintoagrandcoachwithherwandandallowsCinderellatoattendtheball. However,\nCinderellamustreturnhomebeforetheclockstrikeselevenorherdresswillturnback\nintorags... CinderellaimpressesthePrinceattheballbutleavesbeforehecanfind\noutwhosheis... ThePrincesearchedfortheownerofalostglassslipperandfoundit\nbelongedtoCinderella. SheforgavehersistersandthePrincewasgladtohavefound\nher.\nDPR | theclockhadstruckEleven... ThePrincewasverymuchsurprisedwhenhemissed\nCinderella again, and leaving the ball, went in search of her... Fairy touched Cin-\nderella’s rags, and they became rich satin robes, trimmed with point lace... Her old",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "19",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "derella’s rags, and they became rich satin robes, trimmed with point lace... Her old\nshoesbecameacharmingpairofglassslippers,whichshonelikediamonds. “Nowgo\ntotheball,mylove,”shesaid,“andenjoyyourself. Butremember,youmustleavethe\nroombeforetheclockstrikeseleven.Ifyoudonotyourdresswillreturntoitsoriginal\nrags.”",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "19",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "Table 1 on page 21:\nHeaders: Question:Whatisthecentralthemeofthestory?\nRAPTOR | FairyGodmotherhelpsCinderellaattendaballbytransformingherrags... Cinderella\nimpressesthePrinceattheball... shelosestrackoftimeandhastorunhomealonein\nthedarkness. ThePrinceisunabletofindCinderellaandgoesinsearchofher... She\nforgavehersisters,andtreatedthemalwaysverykindly,andthePrincehadgreatcause\ntobegladthathehadfoundtheglassslipper.\nDPR | Two mice were turned into footmen; four grasshoppers into white horses. Next, the\nFairytouchedCinderella’srags,andtheybecamerichsatinrobes,trimmedwithpoint\nlace. ... Alas! theclockhadstruckEleven. Shefoundnocoach,onlyapumpkin,and\ntheratandmiceranquicklyawaywhentheysawher;whileallherfinedressturnedto\nrags,andshehadtorunhomealone...TheytoldherabeautifulPrincesshadbeenat\ntheball,withwhomthePrincewasdelighted.TheydidnotknowitwasCinderella.",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "21",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "rags,andshehadtorunhomealone...TheytoldherabeautifulPrincesshadbeenat\ntheball,withwhomthePrincewasdelighted.TheydidnotknowitwasCinderella.\nQuestion:HowdoesCinderellafindahappyending? |\nRAPTOR | The story of Cinderella involves her godmother, a fairy, who transforms a pumpkin\nintoagrandcoachwithherwandandallowsCinderellatoattendtheball. However,\nCinderellamustreturnhomebeforetheclockstrikeselevenorherdresswillturnback\nintorags... CinderellaimpressesthePrinceattheballbutleavesbeforehecanfind\noutwhosheis... ThePrincesearchedfortheownerofalostglassslipperandfoundit\nbelongedtoCinderella. SheforgavehersistersandthePrincewasgladtohavefound\nher.\nDPR | theclockhadstruckEleven... ThePrincewasverymuchsurprisedwhenhemissed\nCinderella again, and leaving the ball, went in search of her... Fairy touched Cin-\nderella’s rags, and they became rich satin robes, trimmed with point lace... Her old",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "21",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "derella’s rags, and they became rich satin robes, trimmed with point lace... Her old\nshoesbecameacharmingpairofglassslippers,whichshonelikediamonds. “Nowgo\ntotheball,mylove,”shesaid,“andenjoyyourself. Butremember,youmustleavethe\nroombeforetheclockstrikeseleven.Ifyoudonotyourdresswillreturntoitsoriginal\nrags.”",
+    "metadata": {
+     "doc_id": "2e87b6b8-05fc-4e58-8f2d-4546f10b4311",
+     "source": "raptor-iclr-2024.pdf",
+     "page": "21",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "2"
+    }
+   }
+  ]
+ },
+ {
+  "id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+  "filename": "nist-csf-2-small-business-guide.pdf",
+  "file_hash": "7227a9c42caa4c2127a650fdbf245d03",
+  "file_size": 934230,
+  "processing_stats": {
+   "total_chunks": 44,
+   "pages": 9,
+   "tables": 8,
+   "processing_time": 16.237005949020386
+  },
+  "chunks": [
+   {
+    "content": "# NIST Cybersecurity Framework 2.0: Small Business Quick-Start Guide\n\n## U.S. Department of Commerce\n- **Gina M. Raimondo, Secretary**\n- **Laurie E. Locascio, NIST Director and Under Secretary of Commerce for Standards and Technology**\n\n### NIST Special Publication\n- **NIST SP 1300**\n- **DOI:** [https://doi.org/10.6028/NIST.SP.1300](https://doi.org/10.6028/NIST.SP.1300)\n- **Date:** February 2024\n\n----\n\n### Framework Components\n- **IDENTIFY**\n- **PROTECT**\n- **DETECT**\n- **RESPOND**\n- **RECOVER**\n\n----\n\nThis document serves as a quick-start guide for small businesses to implement the NIST Cybersecurity Framework 2.0. It outlines essential steps and considerations for enhancing cybersecurity practices.",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "1",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "# NIST Cybersecurity Framework 2.0: Small Business Quick-Start Guide Overview\n\n## Purpose\nThis guide provides small-to-medium sized businesses (SMB), specifically those who have modest or no cybersecurity plans in place, with considerations to kick-start their cybersecurity risk management strategy by using the NIST Cybersecurity Framework (CSF) 2.0. The guide also can assist other relatively small organizations, such as non-profits, government agencies, and schools. It is a supplement to the NIST CSF and is not intended to replace it.",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "2",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "## What is the NIST Cybersecurity Framework?\nThe NIST Cybersecurity Framework is voluntary guidance that helps organizations—regardless of size, sector, or maturity—better understand, assess, prioritize, and communicate their cybersecurity efforts. The Framework is not a one-size-fits-all approach to managing cybersecurity risks. This supplement and the full CSF 2.0 can help organizations to consider and record their own risk tolerances, priorities, threats, vulnerabilities, requirements, etc.",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "2",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "## Getting Started with the Cybersecurity Framework\nThe CSF organizes cybersecurity outcomes into six high-level Functions: Govern, Identify, Protect, Detect, Respond, and Recover. These Functions, when considered together, provide a comprehensive view of managing cybersecurity risk. The activities listed for each Function within this guide may offer a good starting point for your business. For specific, action-oriented examples of how to achieve the listed activities, reference the <u>CSF 2.0 Implementation Examples</u>. If there are activities contained within this guide that you do not understand or do not feel comfortable addressing yourself, this guide can serve as a discussion prompt with whomever you have chosen to help you reduce your cybersecurity risks, such as a managed security service provider (MSSP).",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "2",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "## Explore More CSF 2.0 Resources\n- A suite of NEW Quick Start Guides\n- Implementation Examples\n- Search tools\n- FAQs\n- And much more!\n\nFor more information, visit [nist.gov/cyberframework](https://www.nist.gov/cyberframework).",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "2",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "# GOVERNANCE\n\n## The Govern Function\nThe Govern Function helps you establish and monitor your business’s cybersecurity risk management strategy, expectations, and policy.\n\n### Actions to Consider\n#### Getting Started with Cybersecurity Governance\nYou can use these tables to begin thinking about your cybersecurity governance strategy.\n\n#### Understand\n- **Understand how cybersecurity risks can disrupt achievement of your business’s mission.** (GV.OC-01)\n- **Understand your legal, regulatory, and contractual cybersecurity requirements.** (GV.OC-03)\n- **Understand who within your business will be responsible for developing and executing the cybersecurity strategy.** (GV.RR-02)",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "3",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "- **Understand who within your business will be responsible for developing and executing the cybersecurity strategy.** (GV.RR-02)\n\n#### Assess\n- **Assess the potential impact of a total or partial loss of critical business assets and operations.** (GV.0C-04)\n- **Assess whether cybersecurity insurance is appropriate for your business.** (GV.RM-04)\n- **Assess cybersecurity risks posed by suppliers and other third parties before entering into formal relationships.** (GV.SC-06)\n\n#### Prioritize\n- **Prioritize managing cybersecurity risks alongside other business risks.** (GV.RM-03)\n\n#### Communicate\n- **Communicate leadership’s support of a risk-aware, ethical, and continually improving culture.** (GV.RR-01)\n- **Communicate, enforce, and maintain policies for managing cybersecurity risks.** (GV.PO-01)",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "3",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "- **Communicate, enforce, and maintain policies for managing cybersecurity risks.** (GV.PO-01)\n\n### Setting Organizational Context\n- **Our business mission statement:**\n- **What cybersecurity risks may prevent us from achieving this mission?**\n\n### Documenting Cybersecurity Requirements\n- **List your legal requirements:**\n- **List your regulatory requirements:**\n- **List your contractual requirements:**\n\n### Technical Deep Dive\n<u>**Staging Cybersecurity Risks for Enterprise Risk Management and</u> <u>Governance Oversight**</u>",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "3",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "### Technical Deep Dive\n<u>**Staging Cybersecurity Risks for Enterprise Risk Management and</u> <u>Governance Oversight**</u>\n\n#### Questions to Consider\n- As our business grows, how often are we reviewing our cybersecurity strategy?\n- Do we need to upskill our existing staff, hire talent, or engage an external partner to help us establish and manage our cybersecurity plan?\n- Do we have acceptable use policies in place for business and for employee-owned devices accessing business resources? Have employees been educated on these policies?\n\n### Related Resources\n- Securing Small and Medium-Sized Supply Chains Resource Handbook\n- <u>**Choosing A Vendor/Service Provider**</u>\n\n<u>**View all NIST CSF 2.0 Resources Here**</u>",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "3",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "# Identify and Recover Cybersecurity Risks\n\n## The Identify Function\nThe Identify Function helps you determine the current cybersecurity risk to the business.\n\n### Actions to Consider\n#### Getting Started with Identifying Current Cybersecurity Risk to Your Business\nBefore you can protect your assets, you need to identify them. Then you can determine the appropriate level of protection for each asset based upon its sensitivity and criticality to your business mission. You can use this sample table to get started on your information technology (IT) asset inventory.\n\n### Understand\n- **Understand what assets your business relies upon** by creating and maintaining an inventory of hardware, software, systems, and services. (ID.AM-01/02/04)",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "### Assess\n- **Assess your assets (IT and physical)** for potential vulnerabilities. (ID.RA-01)\n- **Assess the effectiveness of the business's cybersecurity program** to identify areas that need improvement. (ID.IM-01)\n\n### Prioritize\n- **Prioritize inventorying and classifying your business data.** (ID.AM-07)\n- **Prioritize documenting internal and external cybersecurity threats** and associated responses using a risk register. (ID.RA)\n\n### Communicate\n- **Communicate cybersecurity plans, policies, and best practices** to all staff and relevant third parties. (ID.IM-04)\n- **Communicate to staff the importance of identifying needed improvements** to cybersecurity risk management processes, procedures, and activities. (ID.IM)",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "### Technical Deep Dive: <u>Integrating Cybersecurity and Enterprise Risk Management</u>\n#### Questions to Consider\n- What are our most critical business assets (data, hardware, software, systems, facilities, services, people, etc.) we need to protect?\n- What are the cybersecurity and privacy risks associated with each asset?\n- What technologies or services are personnel using to accomplish their work? Are these services or technologies secure and approved for use?\n\n### Related Resources\n- <u>**NIST Risk Register Template**</u>\n- **Take Stock. Know What Sensitive Information You Have**\n- **Evaluating Your Operational Resilience and Cybersecurity Practices**\n\n### Additional Resources\n- <u>**View all NIST CSF 2.0 Resources Here**</u>",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "# Protect Function Overview\n\nThe Protect Function supports your ability to use safeguards to prevent or reduce cybersecurity risks.\n\n## Actions to Consider\n\n### Getting Started with Protecting Your Business\n\nEnabling multi-factor authentication (MFA) is one of the fastest, cheapest ways you can protect your data. Start with accounts that can access the most sensitive information. Use this checklist to give you a head start, but remember your own list will be longer than this:\n\n| Account | MFA Enabled (Y/N) |\n|----------------------------------------------|--------------------|\n| Banking Account(s) | |\n| Accounting and Tax Account(s) | |\n| Merchant Account(s) | |\n| Google, Microsoft, and/or Apple ID Account(s)| |\n| Email Account(s) | |\n| Password Manager(s) | |\n| Website Account(s) | |\n\n### Technical Deep Dive: NIST Digital Identity Guidelines\n\n#### Questions to Consider",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "5",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "| Password Manager(s) | |\n| Website Account(s) | |\n\n### Technical Deep Dive: NIST Digital Identity Guidelines\n\n#### Questions to Consider\n\n- Are we restricting access and privileges only to those who need it? Are we removing access when they no longer need it?\n- How are we securely sanitizing and destroying data and data storage devices when they’re no longer needed?\n- Do employees possess the knowledge and skills to perform their jobs with security in mind?\n\n### Related Resources\n\n- <u>Cybersecurity Training Resources</u>\n- <u>Multi-Factor Authentication</u>\n- <u>Protecting Your Business from Phishing</u>\n- <u>View all NIST CSF 2.0 Resources Here</u>\n\n----\n\n### Key Steps to Enhance Cybersecurity\n\n1. **Understand**: What information employees should or do have access to. Restrict sensitive information access to only those employees who need it to do their jobs. (PR.AA-05)",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "5",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "2. **Assess**: The timeliness, quality, and frequency of your company’s cybersecurity training for employees. (PR.AT-01/02)\n\n3. **Prioritize**:\n- Requiring multi-factor authentication on all accounts that offer it.\n- Using password managers to help generate and protect strong passwords. (PR.AA-03)\n- Changing default manufacturer passwords. (PR.AA-01)\n- Regularly updating and patching software and operating systems.\n- Enabling automatic updates to help remember. (PR.PS-02)\n- Regularly backing up data and testing backups. (PR.DS-11)\n- Configuring tablets and laptops to enable full-disk encryption to protect data. (PR.DS-01)\n\n4. **Communicate**: To your staff how to recognize common attacks, report attacks or suspicious activity, and perform basic cyber hygiene tasks. (PR.AT-01/02)",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "5",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "# Detect Function Overview\n\nThe Detect Function provides outcomes that help you find and analyze possible cybersecurity attacks and compromises.\n\n## Actions to Consider\n\n### Getting Started with Detecting Incidents\nSome common indicators of a cybersecurity incident are:\n- Loss of usual access to data, applications, or services\n- Unusually sluggish network\n- Antivirus software alerts when it detects that a host is infected with malware\n- Multiple failed login attempts\n- An email administrator sees many bounced emails with suspicious content\n- A network administrator notices an unusual deviation from typical network traffic flows\n\n### Technical Deep Dive: NIST Computer Security Incident Handling Guide",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "6",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "### Technical Deep Dive: NIST Computer Security Incident Handling Guide\n\n#### Questions to Consider\n- Do devices that are used for our business, whether business-owned or employee-owned, have antivirus software installed?\n- Do employees know how to detect possible cybersecurity attacks and how to report them?\n- How is our business monitoring its logs and alerts to detect potential cyber incidents?\n\n## Related Resources\n- <u>Ransomware Protection and Response</u>\n- <u>Detecting a Potential Intrusion</u>\n- <u>Cybersecurity Training Resources</u>\n\n### Additional Resource\n- <u>View all NIST CSF 2.0 Resources Here</u>",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "6",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "# Respond Function Overview\n\nThe Respond Function supports your ability to take action regarding a detected cybersecurity incident.\n\n## Actions to Consider\n\n### Getting Started with an Incident Response Plan\n\nBefore an incident occurs, you want to be ready with a basic response plan. This will be customized based on the business but should include:\n\n- **A business champion**: Someone who is responsible for developing and maintaining your incident response plan.\n- **Who to call**: List all the individuals who may be part of your incident response efforts. Include their contact information, responsibilities, and authority.\n- **What/when/how to report**: List your business's communications/reporting responsibilities as required by laws, regulations, contracts, or policies.\n\n### Technical Deep Dive\n\n<u>**NIST Computer Security Incident Handling Guide**</u>\n\n### Questions to Consider",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "7",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "### Technical Deep Dive\n\n<u>**NIST Computer Security Incident Handling Guide**</u>\n\n### Questions to Consider\n\n- Do we have a cybersecurity incident response plan? If so, have we practiced it to see if it is feasible?\n- Do we know who the key internal and external stakeholders and decision-makers are who will assist if we have a confirmed cybersecurity incident?\n\n### Related Resources\n\n- <u>Incident Response Plan Basics</u>\n- <u>FBI’s Internet Crime Complaint Center</u>\n- <u>Data Breach Response: A Guide for Business</u>\n- <u>Best Practices for Victim Response and Reporting of Cyber Incidents</u>\n\n<u>**View all NIST CSF 2.0 Resources Here**</u>",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "7",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "# Recover Function Overview\n\nThe Recover Function involves activities to restore assets and operations that were impacted by a cybersecurity incident.\n\n## Actions to Consider\n\n### Getting Started with a Recovery Playbook\nA playbook typically includes the following critical elements:\n\n- **Understand**\n- Understand who within and outside your business has recovery responsibilities. (RC.RP-01)\n\n- **Assess**\n- Assess what happened by preparing an after-action report—on your own or in consultation with a vendor/partner—that documents the incident, the response and recovery actions taken, and lessons learned. (RC.RP-06)\n- Assess the integrity of your backed-up data and assets before using them for restoration. (RC.RP-03)\n\n- **Prioritize**\n- Prioritize your recovery actions based on organizational needs, resources, and assets impacted. (RC.RP-02)",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "8",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "- **Prioritize**\n- Prioritize your recovery actions based on organizational needs, resources, and assets impacted. (RC.RP-02)\n\n- **Communicate**\n- Communicate regularly and securely with internal and external stakeholders. (RC.CO)\n- Communicate and document completion of the incident and resumption of normal activities. (RC.RP-06)\n\n### Technical Deep Dive\n- <u>**NIST Guide for Cybersecurity Event Recovery**</u>\n\n### Questions to Consider\n- What are our lessons learned? How can we minimize the chances of a cybersecurity incident happening in the future?\n- What are our legal, regulatory, and contractual obligations for communicating to internal and external stakeholders about a cybersecurity incident?\n- How do we ensure that the recovery steps we are taking are not introducing new vulnerabilities to our business?",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "8",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "- How do we ensure that the recovery steps we are taking are not introducing new vulnerabilities to our business?\n\n### Related Resources\n- <u>Cybersecurity Training Resources</u>\n- <u>Creating an IT Disaster Recovery Plan</u>\n- <u>Backup and Recover Resources</u>\n\n### Additional Resources\n- <u>View all NIST CSF 2.0 Resources Here</u>",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "8",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "# Profiles and Additional Resources\n\n## Using Organizational Profiles to Implement the Cybersecurity Framework\n\nA CSF Organizational Profile describes an organization’s current and/or target cybersecurity posture in terms of the CSF Core’s cybersecurity outcomes. Every Organizational Profile includes one or both of the following:\n\n1. **Current Profile**: Specifies the desired outcomes an organization is currently achieving (or attempting to achieve) and characterizes how or to what extent each outcome is being achieved.",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "9",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "2. **Target Profile**: Specifies the outcomes an organization has selected and prioritized for achieving its cybersecurity risk management objectives.\n- You can also use a Community Profile as the basis for your Target Profile. A Community Profile is a baseline of targeted outcomes for a particular sector, technology, threat type, or other use case.\n- You can also choose to use the CSF Tiers to inform your Profile creation. Tiers characterize the current or targeted rigor of an organization’s practices by CSF Function or Category. See the [Quick-Start Guide for Using the CSF Tiers](https://doi.org/10.6028/NIST.SP.1302.ipd) for more information on Tiers and their use.",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "9",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "View the [Quick-Start Guide for Creating and Using Organizational Profiles](https://doi.org/10.6028/NIST.SP.1301) for more detailed information on how to get started creating Current and Target Profiles for your organization.\n\n## Additional Resources\n\n- [The NIST Cybersecurity Framework Reference Tool](https://csrc.nist.gov/Projects/cybersecurity-framework/Filters#/csf/filters) allows users to explore the full CSF 2.0 Core in human and machine-readable versions (in JSON and Excel), while also maintaining resources with information to help you achieve your desired outcomes, such as:\n- <u>**Mapping**</u>: Informative references are mappings indicating relationships between the CSF 2.0 and various standards, guidelines, regulations, and other content. They help inform how an organization may achieve the Core’s outcomes.",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "9",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "the CSF 2.0 and various standards, guidelines, regulations, and other content. They help inform how an organization may achieve the Core’s outcomes.\n- <u>**Implementation examples**</u>: Provide illustrations of concise, action-oriented steps to guide organizations in achieving the CSF outcomes. The examples are not a comprehensive list of all actions that could be taken by an organization, nor are they a baseline of required actions; they are a set of helpful examples to get organizations thinking about concrete steps.\n\n- [NIST Cybersecurity and Privacy Reference Tool (CPRT)](https://csrc.nist.gov/projects/cprt) provides a simple way to access reference data from various NIST cybersecurity and privacy standards, guidelines, and Frameworks–downloadable in common formats (XLSX and JSON).",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "9",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "- [NIST SP 800-53](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final) provides a catalog of security and privacy controls you can choose from. The controls are flexible, customizable, and implemented as part of an organization-wide process to manage risk. [View and export](https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home) from the Cybersecurity and Privacy Reference Tool (CPRT).\n\n- [The Workforce Framework for Cybersecurity (NICE Framework)](https://www.nist.gov/nice/framework) helps employers achieve the outcomes in the CSF 2.0 by assisting them to identify critical gaps in cybersecurity staffing and capabilities; determine and communicate position responsibilities and job descriptions; and provide staff training and career pathways.",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "9",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "4"
+    }
+   },
+   {
+    "content": "Table 1 on page 2:\nHeaders: EXPLORE MORE CSF\n2.0 RESOURCES\nnist.gov/cyberframework\nQuickly find what you\nneed, including:\nA suite of NEW Quick\nStart Guides\nImplementation\nExamples\nSearch tools\nFAQs\nAnd much more!",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "2",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "Table 1 on page 4:\nHeaders: IDENTIFY\nThe Identify Function helps you determine the current cybersecurity risk to the business.\nGetting Started with Identifying Current Cybersecurity Risk to Your Business\nActions to Consider\nBefore you can protect your assets, you need to identify them. Thenyou can determine the\nappropriate level of protection for each asset based upon its sensitivity and criticality to your\nUnderstand\nbusiness mission. You can use this sample table to get started on your information technology (IT)\n• Understandwhat assets your business relies upon by creating and maintaining an asset inventory. As your business matures, you might consider using an automated asset inventory\ninventory of hardware, software, systems, and services. (ID.AM-01/02/04) solution or a managed security service provider to help you manage all your business assets.",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "4",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "software, systems, and services. (ID.AM-01/02/04) solution or a managed security service provider to help you manage all your business assets.\nSoftware/ Asset's Asset Identify Is multi-factor Risk to\nAssess\nhardware/ official administrator sensitive data authentication business if\n• Assess your assets (IT and physical) for potential vulnerabilities. (ID.RA-01) system/ use: or owner: the asset has required to we lose\n• Assess the effectiveness of the business's cybersecurity program to identify areas service access to: access this access to this\nthat need improvement. (ID.IM-01) asset? asset\nPrioritize\nTechnical Deep Dive: Integrating Cybersecurity and Enterprise Risk Management\n• Prioritize inventorying and classifying your business data. (ID.AM-07)\n• Prioritize documenting internal and external cybersecurity threats and associated Questions to Consider",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "4",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "• Prioritize documenting internal and external cybersecurity threats and associated Questions to Consider\nresponses using a risk register. (ID.RA)\n• What are our most critical business assets (data, hardware, software, systems, facilities,\nservices, people, etc.) we need to protect?\nCommunicate\n• What are the cybersecurity and privacy risks associated with each asset?\n• Communicate cybersecurity plans, policies, and best practices to all staff and • What technologies or services are personnel using to accomplish their work? Are these\nrelevant third parties. (ID.IM-04) services or technologies secure and approved for use?\n• Communicate to staff the importance of identifying needed improvements to Related Resources\ncybersecurity risk management processes, procedures, and activities. (ID.IM)\n• NIST Risk Register Template\n• Take Stock. Know What Sensitive Information You Have",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "4",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "• NIST Risk Register Template\n• Take Stock. Know What Sensitive Information You Have\n• Evaluating Your Operational Resilience and Cybersecurity Practices\nView all NIST CSF 2.0 Resources Here",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "4",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "Table 3 on page 4:\nHeaders: Software/\nhardware/\nsystem/\nservice | Asset's\nofficial\nuse: | Asset\nadministrator\nor owner: | Identify\nsensitive data\nthe asset has\naccess to: | Is multi-factor\nauthentication\nrequired to\naccess this\nasset? | Risk to\nbusiness if\nwe lose\naccess to this\nasset",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "4",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "2",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "Table 1 on page 6:\nHeaders: DETECT\nThe Detect Function provides outcomes that help you find and analyze possible cybersecurity attacks and compromises.\nActions to Consider\nGetting Started with Detecting Incidents\nSome common indicators of a cybersecurity incidentare:\nUnderstand\n• Loss of usual access to data, applications, or services\n• Understand how to identify common indicators of a cybersecurity incident. • Unusually sluggish network\n(DE.CM) • Antivirus software alerts when it detects that a host is infected with malware\n• Multiple failed login attempts\nAssess\n• An email administrator sees manybounced emails with suspicious content\n• Assess your computing technologies and external services fordeviations from • A network administrator notices an unusual deviation from typical network traffic flows\nexpected or typical behavior. (DE.CM-06/09)",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "6",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "expected or typical behavior. (DE.CM-06/09)\nTechnical Deep Dive:NIST Computer Security Incident Handling Guide\n• Assess your physical environment for signs of tampering or suspicious activity.\n(DE.CM-02)\nQuestions to Consider\nPrioritize\n• Do devices that are used for our business, whether business-owned or employee-owned,\n• Prioritize installing and maintaining antivirus and anti-malware software on all have antivirus software installed?\nbusiness devices—including servers, desktops and laptops. (DE.CM-09) • Do employees know how to detect possible cybersecurity attacks and how to report them?\n• Prioritize engaging a service provider to monitor computers and networks for • How is our business monitoring its logs and alerts to detect potential cyber incidents?\nsuspicious activity if you don't have the resources to do it internally.\n(DE.CM) Related Resources",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "6",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "suspicious activity if you don't have the resources to do it internally.\n(DE.CM) Related Resources\n• Ransomware Protection and Response\nCommunicate\n• Detecting a Potential Intrusion\n• Communicate with your authorized incident responder, such as an MSSP, about • Cybersecurity Training Resources\nthe relevant details from the incident to help them analyze and mitigate\nit.(DE.AE-06/07)\nView all NIST CSF 2.0 Resources Here",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "6",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "Table 2 on page 6:\nHeaders: Actions to Consider\nUnderstand\n• Understand how to identify common indicators of a cybersecurity incident.\n(DE.CM)\nAssess\n• Assess your computing technologies and external services fordeviations from\nexpected or typical behavior. (DE.CM-06/09)\n• Assess your physical environment for signs of tampering or suspicious activity.\n(DE.CM-02)\nPrioritize\n• Prioritize installing and maintaining antivirus and anti-malware software on all\nbusiness devices—including servers, desktops and laptops. (DE.CM-09)\n• Prioritize engaging a service provider to monitor computers and networks for\nsuspicious activity if you don't have the resources to do it internally.\n(DE.CM)\nCommunicate\n• Communicate with your authorized incident responder, such as an MSSP, about\nthe relevant details from the incident to help them analyze and mitigate\nit.(DE.AE-06/07)",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "6",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "1",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "Table 1 on page 7:\nHeaders: RESPOND\nThe Respond Function supports your ability to take action regarding a detected cybersecurity incident.\nActions to Consider Getting Started with an Incident Response Plan Contact Phone\nBefore an incident occurs, you want to be ready with a basic response Business\nplan. This will be customized based on the business but should include: Leader:\nUnderstand\n A business champion: Someone who is responsible for developing Technical\n• Understand what your incident response plan is and who has authority and\nContact:\nand maintaining your incident response plan.\nresponsibility for implementing various aspects of the plan. (RS.MA-01)\n Who to call: List all the individuals who may be part of your State\nAssess incident response efforts. Include their contact information, Police:\nresponsibilities, and authority.",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "7",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "Assess incident response efforts. Include their contact information, Police:\nresponsibilities, and authority.\n• Assess your ability to respond to a cybersecurity incident. (RS.MA-01) Legal:\n What/when/how to report: List your business's\n• Assess the incident to determine its severity, what happened, and its root cause.\ncommunications/reporting responsibilitiesas required by laws, Bank:\n(RS.AN-03, RS.MA-03)\nregulations, contracts, or policies.\nInsurance:\nTechnical Deep Dive:NIST Computer Security Incident Handling Guide\nPrioritize\n• Prioritize taking steps to contain and eradicate the incident to prevent further\nQuestions to Consider\ndamage. (RS.MI)\n• Do we have a cybersecurity incident response plan? If so, have we practiced it to see if it is\nCommunicate\nfeasible?\n• Do we know who the key internal and external stakeholders and decision-makers are who",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "7",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "Communicate\nfeasible?\n• Do we know who the key internal and external stakeholders and decision-makers are who\n• Communicate a confirmed cybersecurity incident with all internal and external\nwill assist if we have a confirmed cybersecurity incident?\nstakeholders (e.g., customers, business partners, law enforcement agencies,\nregulatory bodies) as required by laws, regulations, contracts, or policies.\nRelated Resources\n(RS.CO-02/03)\n• Incident Response Plan Basics\n• FBI’s Internet Crime Complaint Center\n• Data Breach Response: A Guide for Business\n• Best Practices for Victim Response and Reporting of Cyber Incidents\nView all NIST CSF 2.0 Resources Here",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "7",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "Table 2 on page 7:\nHeaders: Actions to Consider\nUnderstand\n• Understand what your incident response plan is and who has authority and\nresponsibility for implementing various aspects of the plan. (RS.MA-01)\nAssess\n• Assess your ability to respond to a cybersecurity incident. (RS.MA-01)\n• Assess the incident to determine its severity, what happened, and its root cause.\n(RS.AN-03, RS.MA-03)\nPrioritize\n• Prioritize taking steps to contain and eradicate the incident to prevent further\ndamage. (RS.MI)\nCommunicate\n• Communicate a confirmed cybersecurity incident with all internal and external\nstakeholders (e.g., customers, business partners, law enforcement agencies,\nregulatory bodies) as required by laws, regulations, contracts, or policies.\n(RS.CO-02/03)",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "7",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "1",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "Table 1 on page 8:\nHeaders: RECOVER\nThe Recover Function involves activities to restore assets and operations that were impacted by a cybersecurity incident.\nActions to Consider Getting Started with a Recovery Playbook\nA playbook typically includes the following critical elements:\n A set of formal recovery processes\nUnderstand\n Documentation of the criticality of organizational resources (e.g., people, facilities,\n• Understand who within and outside your business has recovery responsibilities.\ntechnical components, external services)\n(RC.RP-01)  Documentation of systems that process and store organizational information,particularly\nkey assets. This will help inform the order of restoration priority\nAssess\n A list of personnel who will be responsible for defining and implementing recovery plans",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "8",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "Assess\n A list of personnel who will be responsible for defining and implementing recovery plans\n• Assess what happened by preparing an after-action report—onyour own or in  A comprehensive recovery communications plan\nconsultation with a vendor/partner—that documents the incident, the response\nand recovery actions taken, and lessons learned. (RC.RP-06) Technical Deep Dive:NIST Guide for Cybersecurity Event Recovery\n• Assess the integrity of your backed-up data and assets before using them for\nrestoration. (RC.RP-03) Questions to Consider\n• What are our lessons learned? How can we minimize the chances of a cybersecurity\nPrioritize\nincident happening in the future?\n• Prioritize your recovery actions based on organizational needs, resources, and • What are our legal, regulatory, and contractual obligations for communicating to internal",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "8",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "actions based on organizational needs, resources, and • What are our legal, regulatory, and contractual obligations for communicating to internal\nassets impacted. (RC.RP-02) and external stakeholders about a cybersecurity incident?\n• How do we ensure that the recovery steps we are taking are not introducing new\nCommunicate vulnerabilities to our business?\n• Communicate regularly and securely with internal and external stakeholders.\nRelated Resources\n(RC.CO)\n• Cybersecurity Training Resources\n• Communicate and document completion of the incident and resumption of\n• Creating an IT Disaster Recovery Plan\nnormal activities. (RC.RP-06)\n• Backup and Recover Resources\nView all NIST CSF 2.0 Resources Here",
+    "metadata": {
+     "doc_id": "26ca0dbc-f304-4d2c-b212-b9a73d72fc0f",
+     "source": "nist-csf-2-small-business-guide.pdf",
+     "page": "8",
+     "type": "table",
+     "doc_type": "pdf",
+     "table_index": "0",
+     "chunk_index": "2"
+    }
+   }
+  ]
+ },
+ {
+  "id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+  "filename": "wright-brothers-flying-machine-patent.pdf",
+  "file_hash": "43a74e3ff491462fe5f1ef9979a748af",
+  "file_size": 1273313,
+  "processing_stats": {
+   "total_chunks": 29,
+   "pages": 10,
+   "tables": 0,
+   "processing_time": 6.335659027099609
+  },
+  "chunks": [
+   {
+    "content": "Each aeroplane is of considerably greater width from side to side than from front to rear. The upper aeroplane is indicated by the reference letters a, b, c, and d, while the corners of the lower aeroplane are indicated by the reference letters e, f, g, and h.\n\nThe invention consists of certain novel features, which will be particularly pointed out in the claims.\n\n# Construction Details:\n\nEach aeroplane is formed by stretching cloth or other suitable fabric over a frame composed of two or more parallel transverse spars. The contact-surface is presented at a small angle to the air. The movements of the aeroplane may be derived from the wind blowing in the direction opposite to that in which the apparatus is traveling.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "# Patent No. 821,393\n**Inventors:** Orville Wright, Wilbur Wright\n**Patented:** May 22, 1906\n**Application Filed:** March 23, 1903\n**Title:** Flying Machine\n**Sheets:** 3 (Sheet 1)\n\n----\n\n### Witnesses:\n- Sole Willer\n\n### Attorney:\n- Hota\n\n----\n\n### Diagram/Illustration:\n- The document includes various symbols and notations that appear to represent parts of the flying machine, but the text is not clearly legible.\n\n----\n\n### Notes:\n- The patent outlines the design and mechanics of a flying machine, which is a significant development in aviation history.\n\n----\n\nThis summary captures the essential details from the provided OCR text, including the patent number, inventors, filing date, and other relevant information. The structure is organized for clarity.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "1",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "**Patent Information:**\n\n- **Patent Number:** 821,393\n- **Date Patented:** May 22, 1906\n- **Inventors:**\n- Orville Wright\n- Wilbur Wright\n- **Witnesses:**\n- William F. Bauer\n- Ivnie Willer\n- **Attorney:** Heaulei\n- **Application Filed:** March 23, 1903\n\n**Document Structure:**\n\n- **Total Sheets:** 3\n- **Current Sheet:** Sheet 2\n\n**Visual Elements:**\n- The document contains various numerical and alphabetical notations, possibly indicating parts or sections of the flying machine design.\n\n(Note: The visual representation of the document is not included as it is not text-based.)",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "2",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "**Patent No. 821,393**\n**Inventors:** O. &#x26; W. Wright\n**Patented:** May 22, 1906\n**Application Filed:** March 23, 1903\n**Sheets:** 3 (This is Sheet 3)\n\n----\n\n**Witnesses:**\n- Killiam F. Bauer\n- Ionie Meller\n\n**Inventors:**\n- Orville Wright\n- Wilbur Wright\n\n**Attorney:**\n- H. A. Couliis\n\n----\n\n**Notes:**\n- The document includes various symbols and numbers that may represent technical specifications or diagrams related to the flying machine patent.\n- The layout suggests a structured format typical of patent documents, including sections for inventors, witnesses, and attorneys.\n\n----\n\nThis summary captures the essential details and structure of the patent document as provided.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "3",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "# Patent Specification\n\n# UNITED STATES PATENT OFFICE\n\n# WRIGHT AND WILBUR WRIGHT OF DAYTON, OHIO\n\n# FLYING-MACHINE\n\nPatent No. 821,393\n\nSpecification of Letters Patent. Patented 22, 1906.\n\nApplication filed March 28, 1903. Serial No. 149,220.\n\n# To all whom it may concern:\n\nBe it known that we, ORVILLE WRIGHT and WILBUR WRIGHT, citizens of the United States, residing in the city of Dayton, county of Montgomery, and State of Ohio, have invented a new and useful Improvements in Flying-Machines, and we do hereby declare the following to be a full, clear, and exact description of the invention, which will enable others skilled in the art to which it pertains to make and use the same.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "Our invention relates to that class of flying-machines in which the weight is sustained by reactions resulting from the air when one or more aeroplanes are moved through the air. In the accompanying drawings, we have shown our apparatus embodying this invention in one form. This machine is shown as comprising two parallel superposed aeroplanes.\n\n# Figure Descriptions:\n\n- Figure 1: Perspective view of an apparatus embodying our invention.\n- Figure 2: Plan view of the same, partly in horizontal section and partly broken away.\n- Figure 3: Side elevation.\n- Figures 4 and 5: Views of flexible joints for connecting the aeroplanes.\n\nThe chief object of our invention is to provide means for maintaining equilibrium or lateral balance of the apparatus, and to provide means for guiding the machine vertically and horizontally.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "The framework is constructed of wood having the necessary strength, combined with lightness and flexibility. Upon this framework, the cloth which forms the supporting-surface of the aeroplane is secured.\n\nThe invention provides a remedy for certain disturbing forces which tend to shift the machine from its desired position.\n\n# Claims:\n\nThe claims will outline the specific features of the invention that we seek to protect.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "4",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "The text appears to be a technical description related to the design and operation of an aeroplane, specifically focusing on a cradle mechanism and its components. Below is a structured extraction of the text, including key points and descriptions:\n\n----\n\n### Aeroplane Design and Cradle Mechanism\n\n#### Key Components:\n- **Cradle**: A mechanism designed to support the operator lying face downward on the aeroplane.\n- **Ribs and Spars**: Structural elements that provide rigidity and support to the aeroplane.\n- **Diagonal Threads**: Threads arranged to form diagonal members, contributing to the structural integrity.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "5",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "- **Diagonal Threads**: Threads arranged to form diagonal members, contributing to the structural integrity.\n\n#### Functionality:\n- The cradle allows the operator to manipulate the aeroplane's movements by shifting their body weight.\n- The design includes a wire connected to the rear spar, facilitating lateral movements.\n- The aeroplane's structure is capable of withstanding significant strains and twisting forces.\n\n#### Construction Details:\n- **Standards**: Upright standards connect the two aeroplanes, providing stability.\n- **Materials**: The structure is primarily constructed of wood, with specific attention to spacing and rigidity.\n- **Joints**: Universal joints and hinged joints are used to allow for flexible movement.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "5",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "- **Joints**: Universal joints and hinged joints are used to allow for flexible movement.\n\n#### Movement Mechanism:\n- The cradle can be moved to adjust the aeroplane's position.\n- A system of ropes and pulleys is employed to manage the tension and movement of the cradle.\n- The design allows for upward and downward movements of specific corners of the aeroplane.\n\n#### Structural Integrity:\n- The truss system formed by the ribs and spars provides great transverse strength.\n- The connections between parts allow for flexibility while maintaining overall rigidity.\n\n#### Operational Dynamics:\n- The operator's movements can cause corresponding adjustments in the aeroplane's position.\n- The design accommodates lateral movements and adjustments to maintain balance and control.\n\n----",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "5",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "- The design accommodates lateral movements and adjustments to maintain balance and control.\n\n----\n\n### Tables and Figures:\n- **Figure 1**: Illustrates the cradle mechanism and its connection to the aeroplane.\n- **Figure 2**: Shows the arrangement of ribs and spars, highlighting the structural layout.\n- **Figure 6**: Depicts the diagonal threads and their role in the overall design.\n\n### Conclusion:\nThe described aeroplane design incorporates a cradle mechanism that enhances the operator's control and maneuverability while ensuring structural integrity through a well-thought-out arrangement of ribs, spars, and tensioning systems. The use of flexible connections and a truss system allows for dynamic adjustments during flight.\n\n----\n\nThis structured extraction summarizes the key elements of the text while maintaining clarity and coherence.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "5",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "The text appears to be a technical description related to the design and operation of an aeroplane, specifically focusing on the lateral margins and their adjustments for maintaining balance and stability during flight. Below is a structured extraction of the content:\n\n----\n\n### Technical Description of Aeroplane Margins\n\n#### Key Features:\n- **Lateral Margins**: The lateral margins of the aeroplane are inclined upward and forward at the rear end.\n- **Inclination**: The inclination of the margins is equal on both sides of the machine, allowing for adjustments in opposite directions.\n- **Movement**: The lateral margins can move to maintain balance, especially when one side of the aeroplane tends to drop or rise.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "6",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "- **Movement**: The lateral margins can move to maintain balance, especially when one side of the aeroplane tends to drop or rise.\n\n#### Mechanism of Operation:\n- **Adjustment of Margins**: The operator can adjust the lateral margins to counteract unbalanced conditions caused by wind pressure or other factors.\n- **Twisting and Distortion**: The aeroplane can be twisted around a central longitudinal axis to maintain lateral balance.\n- **Helicoidal Warp**: Each aeroplane surface can be given a helicoidal twist to enhance performance.\n\n#### Design Considerations:\n- **Gradually Increasing Angle**: The design allows for a gradually increasing angle of incidence from the center to the lateral margins, optimizing lift.\n- **Lateral Balance Restoration**: If one side of the aeroplane drops, the opposite lateral margin can be adjusted to restore balance.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "6",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "- **Lateral Balance Restoration**: If one side of the aeroplane drops, the opposite lateral margin can be adjusted to restore balance.\n\n#### Structural Components:\n- **Supports and Pivots**: The aeroplane includes supports that allow for the lateral margins to pivot and adjust their angles.\n- **V-Shaped Supports**: The supports are preferably V-shaped to allow for effective movement and adjustment.\n\n#### Conclusion:\nThe described aeroplane design emphasizes the importance of lateral margin adjustments for maintaining stability and balance during flight. The mechanisms allow for dynamic responses to changing flight conditions.\n\n----\n\nThis structured extraction summarizes the key points and technical details from the provided text, focusing on the aeroplane's design and operational mechanisms.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "6",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "The text appears to be a technical description related to the construction and functionality of an aeroplane's rudder and its associated components. Below is a structured extraction of the text, including key points and tables where applicable.\n\n----\n\n### Technical Description of Aeroplane Rudder Mechanism\n\n#### Key Components:\n- **Rudder**: A control surface that helps steer the aeroplane.\n- **Struts**: Structural components that support the rudder and other parts of the aeroplane.\n- **Sheave/Pulley**: A wheel on an axle designed to support movement of a rope or cable.\n- **Tiller**: A lever used to control the rudder.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "7",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "- **Sheave/Pulley**: A wheel on an axle designed to support movement of a rope or cable.\n- **Tiller**: A lever used to control the rudder.\n\n#### Construction Details:\n- The rudder is mounted on struts that extend downward and forward from the upper aeroplane.\n- A rope passes around a pulley (sheave) and connects to the rudder, allowing for lateral movement.\n- The design includes a cradle that shifts to turn the rudder, preventing the machine from rolling over during landing.\n\n#### Functionality:\n- The rudder is designed to present the least angle of resistance when the aeroplane contacts the earth.\n- The lateral margins of the aeroplane are turned to present different angles of incidence to the atmosphere, which helps in controlling the aeroplane's movement.\n- The construction allows the rudder to resist forward motion and maintain stability during flight.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "7",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "- The construction allows the rudder to resist forward motion and maintain stability during flight.\n\n#### Mechanism of Action:\n- The rudder's movement is controlled by a mechanism that allows it to swing upward or downward, preventing damage upon landing.\n- Springs are connected to the rudder to resist upward or downward movement, ensuring it remains in a stable position.\n\n#### Operator Control:\n- The rudder can be operated by the pilot using a roller or shaft that can be grasped to turn the rudder in either direction.\n- Bands extend from the roller to counteract the tendency of the aeroplane to turn around its vertical axis.\n\n#### Summary of Operation:\n- The rudder's design allows for effective control of the aeroplane's direction, with mechanisms in place to prevent damage during landing and to ensure stability during flight.\n\n----",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "7",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "----\n\nThis structured extraction summarizes the key points from the provided text, focusing on the rudder's construction, functionality, and operator control mechanisms. If you need further details or specific sections elaborated, please let me know!",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "7",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "The text appears to be an excerpt from a patent or technical document related to aeronautics, specifically discussing the design and functionality of a rudder for an aeroplane. Below is a structured extraction of the content, including key points and claims made in the document.\n\n----\n\n### Key Points and Claims\n\n1. **Rudder Design**:\n- The rudder is designed to be substantially neutral or parallel.\n- It can be moved upward or downward without departing from the principles of the invention.\n- The mechanism allows for lateral marginal portions of the rudder to be adjusted to different angles.\n\n2. **Aeroplane Structure**:\n- The aeroplane has a normally flat surface with lateral marginal portions capable of movement.\n- The rudder's design aims to improve efficiency compared to a flat surface of equal area.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "8",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "- The rudder's design aims to improve efficiency compared to a flat surface of equal area.\n\n3. **Claims**:\n- **Claim 1**: In a flying-machine, a normally flat aeroplane with lateral marginal portions capable of movement to different positions above or below the normal plane of the main structure.\n- **Claim 2**: The combination of two normally parallel aeroplanes, one above the other, with standards connecting said planes at their margins.\n- **Claim 3**: A flying-machine having marginal portions capable of movement to different positions above or below the normal plane of the body.\n\n4. **Functionality**:\n- The rudder's design allows for a turning movement of the aeroplane around its transverse axis.\n- The operator can adjust the lateral marginal portions to direct the course of the flight.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "8",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "- The operator can adjust the lateral marginal portions to direct the course of the flight.\n\n5. **Safety Features**:\n- The design counteracts backward travel of the aeroplane, reducing the risk of accidents when speed is reduced.\n\n6. **Construction Materials**:\n- The document mentions the use of cloth or flexible fabric for constructing the aeroplane's surfaces.\n\n### Tables and Figures\n- The text references figures (e.g., Fig. 3) that likely illustrate the design and functionality of the rudder and aeroplane structure, although these figures are not included in the extracted text.\n\n### Conclusion\nThe document outlines an innovative approach to aeroplane rudder design, emphasizing adjustability and safety, while also detailing specific claims for patent protection. The focus is on enhancing the aerodynamics and operational efficiency of the aircraft.\n\n----",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "8",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "----\n\nThis structured extraction captures the essence of the original text while organizing the information for clarity and ease of understanding.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "8",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "The text appears to be an excerpt from a patent or technical document related to the design and functionality of a flying machine, specifically focusing on the aerodynamics and structural components of an aeroplane. Below is a structured extraction of the text, including key points and sections:\n\n----\n\n### Text Extraction\n\n1. **Aeroplane Design Features**\n- The aeroplane incorporates lateral marginal portions that can be adjusted to present different angles of incidence to the atmosphere.\n- The design includes a rudder and means for adjusting the rudder's position relative to the aeroplane's body.\n\n2. **Combination of Components**\n- The flying machine features two superposed and normally parallel aeroplanes.\n- Each aeroplane has marginal portions that can be moved to achieve different angular relations to the normal plane of the aeroplane's body.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "9",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "- Each aeroplane has marginal portions that can be moved to achieve different angular relations to the normal plane of the aeroplane's body.\n\n3. **Movement Mechanisms**\n- The lateral portions of the aeroplanes can be moved simultaneously to present different angles of incidence.\n- The design allows for the adjustment of the distance between the lateral portions of the aeroplanes.\n\n4. **Structural Elements**\n- The aeroplanes are connected by upright standards that maintain equidistance between the edges of the aeroplanes.\n- Flexible joints are used to connect the standards to the aeroplanes, allowing for simultaneous movement.\n\n5. **Aerodynamic Considerations**\n- The design aims to minimize resistance to the atmosphere by adjusting the angles of incidence.\n- The aeroplanes are described as having a flat, elongated rectangular shape, which is crucial for aerodynamic efficiency.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "9",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "- The aeroplanes are described as having a flat, elongated rectangular shape, which is crucial for aerodynamic efficiency.\n\n6. **Additional Features**\n- The document mentions a helicoidal axis for imparting warp to the aeroplanes.\n- The combination of means for adjusting the lateral margins is emphasized for enhancing flight performance.\n\n### Tables and Structural Elements\n\n- **Combination of Features**:\n| Feature | Description |\n|-----------------------------|-------------------------------------------------------|\n| Lateral Marginal Portions | Adjustable for different angles of incidence |\n| Rudder | Mechanism for controlling flight direction |\n| Superposed Aeroplanes | Two parallel structures for enhanced stability |\n| Upright Standards | Maintain equidistance between aeroplanes |\n| Flexible Joints | Allow for simultaneous movement of components |",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "9",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   },
+   {
+    "content": "| Upright Standards | Maintain equidistance between aeroplanes |\n| Flexible Joints | Allow for simultaneous movement of components |\n| Aerodynamic Shape | Flat, elongated rectangle for reduced air resistance |\n\n### Summary\n\nThe document outlines a complex design for a flying machine that emphasizes the importance of aerodynamics, structural integrity, and the ability to adjust various components for optimal flight performance. The use of flexible joints and the configuration of the aeroplanes are critical to achieving the desired aerodynamic properties.\n\n----\n\nThis structured extraction captures the essence of the original text while organizing it into a more readable format.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "9",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "3"
+    }
+   },
+   {
+    "content": "# Flying Machine Patent Text\n\n## Abstract\nThe document describes various combinations and mechanisms related to flying machines, specifically focusing on the design and functionality of rudders and aeroplanes.\n\n----\n\n### Key Claims\n\n1. **Claim 16**:\n- A flying machine comprising a vertical rudder and means to present the rudder to the wind, with two superposed and connected aero-planes. The rudder is mounted pivotally at the rear ends of the aeroplane, allowing for free swing and minimal atmospheric resistance.\n\n2. **Claim 17**:\n- A flying machine that includes two normally flat and substantially horizontal flexible rudders. These rudders can be curved rearwardly or upwardly, connected to the aeroplanes by universal joints and diagonal stay-wires.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "10",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "0"
+    }
+   },
+   {
+    "content": "3. **Claim 18**:\n- A flying machine with superposed connected aeroplanes, means for moving the lateral planes to different angles, a vertical rudder, and a horizontal rudder. The design includes standards connecting the aeroplanes and a rope extending along the front edge of the lower aeroplane.\n\n4. **Claim 14**:\n- A flying machine with a flexible rudder mounted on a transverse axis, resisting vertical movement. The rudder is secured to the upper aeroplane and extends along the rear edge of the lower aeroplane.\n\n5. **Claim 15**:\n- A flying machine with a vertical rudder and means for connecting the rudder to the aeroplane. The design allows for the rudder to be moved toward the rear edge of the lower aeroplane.\n\n----\n\n### Witnesses\n- **Orville Wright**\n- **Wilbur Wright**\n- **Chas. E. Taylor**\n- **E. Earle Forrer**\n\n----",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "10",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "1"
+    }
+   },
+   {
+    "content": "----\n\n### Witnesses\n- **Orville Wright**\n- **Wilbur Wright**\n- **Chas. E. Taylor**\n- **E. Earle Forrer**\n\n----\n\n### Summary\nThe document outlines innovative designs for flying machines, emphasizing the importance of rudder functionality and aeroplane structure to enhance flight performance and control. The claims detail specific mechanisms for adjusting rudder angles and configurations to optimize aerodynamic efficiency.",
+    "metadata": {
+     "doc_id": "26eadc68-8ad8-4d88-8b4b-5f09a9c369de",
+     "source": "wright-brothers-flying-machine-patent.pdf",
+     "page": "10",
+     "type": "text",
+     "doc_type": "pdf",
+     "chunk_index": "2"
+    }
+   }
+  ]
+ }
+]

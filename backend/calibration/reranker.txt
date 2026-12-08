@@ -1,0 +1,8 @@
+outside: 4000 off-topic + 2000 fragments
+  cross-encoder/ms-marco-MiniLM-L6-v2      p50 -10.996  p90 (cutoff)  -7.025  fragments passing 0.29
+  mixedbread-ai/mxbai-rerank-xsmall-v1     p50   0.028  p90 (cutoff)   0.179  fragments passing 0.28
+  cosine                                   p50   0.721  p90 (cutoff)   0.771  fragments passing 0.28
+benchmark: 373 real questions
+  cross-encoder/ms-marco-MiniLM-L6-v2      cutoff  -7.025  false refusals 0.402
+  mixedbread-ai/mxbai-rerank-xsmall-v1     cutoff   0.179  false refusals 0.587
+  cosine                                   cutoff   0.730  false refusals 0.043

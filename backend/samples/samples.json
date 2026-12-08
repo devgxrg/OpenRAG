@@ -1,0 +1,44 @@
+[
+  {
+    "id": "raptor",
+    "file": "raptor-iclr-2024.pdf",
+    "title": "RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval",
+    "kind": "Research paper, ICLR 2024",
+    "pages": 23,
+    "credit": "Sarthi, Abdullah, Tuli, Khanna, Goldie and Manning, Stanford University. CC BY 4.0",
+    "url": "https://arxiv.org/abs/2401.18059",
+    "questions": [
+      "How does RAPTOR build its retrieval tree?",
+      "What F-1 scores does RAPTOR reach on QASPER?",
+      "How much did RAPTOR with GPT-4 improve accuracy on QuALITY?"
+    ]
+  },
+  {
+    "id": "nist-csf",
+    "file": "nist-csf-2-small-business-guide.pdf",
+    "title": "NIST Cybersecurity Framework 2.0: Small Business Quick-Start Guide",
+    "kind": "Government guide, NIST SP 1300",
+    "pages": 9,
+    "credit": "National Institute of Standards and Technology. US government work, public domain",
+    "url": "https://doi.org/10.6028/NIST.SP.1300",
+    "questions": [
+      "What are the six Functions of CSF 2.0?",
+      "Who is this guide written for?",
+      "What should a small business do to protect its assets?"
+    ]
+  },
+  {
+    "id": "wright",
+    "file": "wright-brothers-flying-machine-patent.pdf",
+    "title": "Flying-Machine, US Patent 821,393 (1906)",
+    "kind": "Scanned patent, Orville and Wilbur Wright",
+    "pages": 10,
+    "credit": "United States Patent Office, 1906. Public domain",
+    "url": "https://patents.google.com/patent/US821393A",
+    "questions": [
+      "What problem does the Wright brothers' invention solve?",
+      "Where did Orville and Wilbur Wright live?",
+      "How is the vertical rudder controlled?"
+    ]
+  }
+]

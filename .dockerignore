@@ -1,0 +1,14 @@
+.git
+**/.env
+**/__pycache__
+**/node_modules
+frontend/dist
+backend/venv
+backend/model_cache
+backend/benchmark
+backend/calibration
+backend/chroma_db
+backend/tests
+logs
+infra-wise-main
+.impeccable

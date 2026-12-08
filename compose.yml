@@ -1,0 +1,60 @@
+# production: docker compose up -d --build   (nginx on the host forwards the domain to 127.0.0.1:8090)
+x-logs: &logs
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }  # or logs fill the disk
+
+services:
+  app:
+    build:
+      context: .
+      args: { VITE_SENTRY_DSN: "${VITE_SENTRY_DSN:-}" }
+    env_file: .env
+    environment:
+      APP_ENV: production
+      POSTGRES_HOST: postgres
+      WEAVIATE_HOST: weaviate
+      WEAVIATE_PORT: "8080"
+      WEAVIATE_GRPC_PORT: "50051"
+    ports: ["127.0.0.1:8090:8000"]
+    <<: *logs
+    volumes: [models:/app/model_cache]
+    depends_on:
+      postgres: { condition: service_healthy }
+      weaviate: { condition: service_healthy }
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-ragchat}
+    command: ["postgres", "-c", "shared_buffers=64MB"]
+    <<: *logs
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  weaviate:
+    image: semitechnologies/weaviate:1.33.2
+    command: ["--host", "0.0.0.0", "--port", "8080", "--scheme", "http"]
+    environment:
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"  # fine: no published port, only the app can reach it
+      PERSISTENCE_DATA_PATH: /var/lib/weaviate
+      DEFAULT_VECTORIZER_MODULE: none
+      CLUSTER_HOSTNAME: node1
+      GOMEMLIMIT: 400MiB
+    <<: *logs
+    volumes: [weaviate_data:/var/lib/weaviate]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/v1/.well-known/ready"]
+      interval: 5s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  weaviate_data:
+  models:

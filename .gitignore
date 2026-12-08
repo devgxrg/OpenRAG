@@ -1,0 +1,26 @@
+.env
+.DS_Store
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+.pytest_cache/
+logs/
+
+backend/venv/
+backend/model_cache/
+backend/chroma_db/
+frontend/node_modules/
+frontend/dist/
+
+# benchmark: datasets (fetch.py gets them), the LlamaParse cache and per-question outputs stay local
+backend/benchmark/data/
+backend/benchmark/results/*/*
+!backend/benchmark/results/*/run.json
+!backend/benchmark/results/*/summary.json
+!backend/benchmark/results/*/summary.md
+
+# calibration: the SafeDocs PDFs and raw scores stay local
+backend/calibration/safedocs/
+backend/calibration/reranker_scores.json
+backend/calibration/_tmp.pdf

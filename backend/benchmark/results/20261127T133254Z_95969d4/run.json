@@ -1,0 +1,24 @@
+{
+ "manifest_sha256": "ac5a5462e77d69b91961fd8d6d5805738159344fc78340567bdb1574f6e2c9a4",
+ "system": {
+  "system": "chatbot-memory askai (current pipeline)",
+  "git_commit": "95969d46e7a1c77435d63fcdbb6649cea5824ed8",
+  "app_dirty": true,
+  "parser": "LlamaParse (JSON pages) -> PyMuPDF, + pdfplumber tables",
+  "llamaparse_enabled": true,
+  "embedding_model": "ibm-granite/granite-embedding-small-english-r2",
+  "vector_store": "Weaviate",
+  "chunk_size": 600,
+  "chunk_overlap": 100,
+  "top_k": 6,
+  "llm": "none (search-only answers)",
+  "retrieval": "hybrid BM25 + MiniLM, ranked fusion",
+  "relevance_min_similarity": 0.74
+ },
+ "tracks": [
+  "dude_retrieval_pooled",
+  "dude_qa_original",
+  "dude_qa_image_only",
+  "dude_qa_true_text"
+ ]
+}

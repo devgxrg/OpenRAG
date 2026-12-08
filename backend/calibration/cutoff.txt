@@ -1,0 +1,4 @@
+100 PDFs picked from 1000
+model ibm-granite/granite-embedding-small-english-r2, 4000 off-topic questions
+off-topic best cosine p50 0.706 p90 0.739 p95 0.751 max 0.849
+CUTOFF 0.73  (current 0.74)

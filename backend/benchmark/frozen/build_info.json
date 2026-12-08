@@ -1,0 +1,87 @@
+{
+ "dpi": 200,
+ "dude": {
+  "docs_by_kind": {
+   "mixed": 13,
+   "other": 2,
+   "scan+ocr-layer": 20,
+   "scan-image-only": 18,
+   "vector-text": 47
+  },
+  "dropped_not_in_release": [
+   "098bda18540fa5e097196c3f7898d4f1_c55543406c7e546faafb9246d0fff991",
+   "0e22690bb0a737fae78b1f8c6fc0dede_d04decf3e27c784cecbf6fc88d3a18b5",
+   "20d4e677f9352bf26955132c1c565224_847cac8c5abb3a00b62824c2ea679790",
+   "219acc43859e61b1a16d9e52a42e7216_428e5612fbd307a5a55d525f666b32ed",
+   "2f430bfa8fcbc42ca17a31234fda3842_1d7566cdcc63402296c262ff8bb6c9f3",
+   "377bfc8ec3595564d41b822019d5f77f_a516aea503689cc863fc7e028070b6b9",
+   "3e823ecb634b9f1a76fb8fdad270f979_51ecd25a4920cc89319b6154db6022c7",
+   "40860a291d69b972d0907a602b58e279_8bc6f5c452a9993d82910a9702011f9a",
+   "459638bfaf48499b404a106ca3e0eb1c_32f4a42e34b7d84ee574682fab01f2e5",
+   "662212b9dad5b514a43fb65994315e5f_cb85c25d720bfd687e7a2764bf6513a4",
+   "7712daeaa1870604072e981d7a58418a_c56585463eaf9ca7c2303eddbb8886b8",
+   "aa05467448b78e1b307f2a5ab969929e_5af134c55a26c7ee621576421a2a5484",
+   "ab20a33bc0bb38bd10a5fd09d4c84de0_ea916885466182dee3cd238315442ec1",
+   "b09de3acb0ddeba657ceec50c50641cf_95bc3abce98452121ff425d1ca455f6c",
+   "c47f2a37ed5a4ba90dee2d87583cb2ce_4f2160008d12e7d3bc909c5fb2063cf8",
+   "ca5e6502a7db8ef4efd93d420a8072d8_5c0d089af21db8a64d24480e139bff8e",
+   "cadfcf3a02971e2f4b733c408a93f9fe_0f893b70cd2f24426e3279a79be13ff4",
+   "e30ea8f0df48ee88326107e86cdfe765_52e1d10bd7f6557f2a325b669254f32f",
+   "e90c853a573a5106b64827529f25d6b7_0be4e91425b1ac02da40be50e9da315a",
+   "f029ec266ace2f99b67e284b0575eb09_db26a2bc67626726cd5bbb4e8c07fb11",
+   "f8e09b4e10d7a9cffffa25f4e12e8902_50deca4021762e0bebd43554edbec80c"
+  ],
+  "questions": 390,
+  "questions_by_doc_kind": {
+   "mixed": 50,
+   "other": 9,
+   "scan+ocr-layer": 77,
+   "scan-image-only": 73,
+   "vector-text": 181
+  },
+  "questions_by_type": {
+   "abstractive": 153,
+   "extractive": 201,
+   "list/abstractive": 3,
+   "list/extractive": 19,
+   "not-answerable": 14
+  },
+  "truetext_docs": 47
+ },
+ "olmocr": {
+  "pdfs_by_split": {
+   "long_tiny_text": 62,
+   "multi_column": 231,
+   "old_scans_typed": 33,
+   "tables": 188
+  },
+  "pdfs_rasterized": 434,
+  "tests_by_split": {
+   "long_tiny_text": 504,
+   "multi_column": 1115,
+   "old_scans_typed": 185,
+   "tables": 1208
+  },
+  "tests_by_type": {
+   "baseline": 514,
+   "order": 948,
+   "present": 530,
+   "table": 1020
+  }
+ },
+ "omnidoc": {
+  "pages": 755,
+  "pages_by_source": {
+   "PPT2PDF": 120,
+   "academic_literature": 206,
+   "book": 131,
+   "colorful_textbook": 53,
+   "exam_paper": 82,
+   "magazine": 84,
+   "newspaper": 77,
+   "note": 1,
+   "research_report": 1
+  }
+ },
+ "pymupdf": "1.26.4"
+}

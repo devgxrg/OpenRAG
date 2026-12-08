@@ -1,0 +1,5 @@
+top-5  page_hit 0.627  answer_in_context 0.386
+top-6  page_hit 0.650  answer_in_context 0.405
+top-10 page_hit 0.668  answer_in_context 0.418
+top-20 page_hit 0.741  answer_in_context 0.464
+questions 220, page-labelled 220

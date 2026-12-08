@@ -1,0 +1,10 @@
+{
+ "dude_retrieval_pooled": {
+  "questions": 220,
+  "doc_hit@5": 0.6409,
+  "answer_in_context@5": 0.35,
+  "page_hit@5": 0.6045,
+  "page_labelled_questions": 220,
+  "seconds": 129
+ }
+}

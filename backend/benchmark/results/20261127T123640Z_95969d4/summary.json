@@ -1,0 +1,80 @@
+{
+ "dude_retrieval_pooled": {
+  "questions": 220,
+  "doc_hit@5": 0.6818,
+  "answer_in_context@5": 0.3955,
+  "page_hit@5": 0.6409,
+  "page_labelled_questions": 220,
+  "seconds": 728
+ },
+ "dude_qa_original": {
+  "questions": 390,
+  "errors": 0,
+  "anls": 0.0051,
+  "anls_by_answer_type": {
+   "abstractive": 0.0,
+   "extractive": 0.0,
+   "list/abstractive": 0.0,
+   "list/extractive": 0.0,
+   "not-answerable": 0.1429
+  },
+  "anls_by_doc_kind": {
+   "mixed": 0.0,
+   "other": 0.0,
+   "scan+ocr-layer": 0.0,
+   "scan-image-only": 0.0,
+   "vector-text": 0.011
+  },
+  "not_answerable_correct": 0.1429,
+  "not_answerable_n": 14,
+  "false_abstain_rate": 0.0718,
+  "answer_in_reply": 0.492,
+  "answer_in_context@5": 0.5682,
+  "page_hit@5": 0.8909,
+  "seconds": 860
+ },
+ "dude_qa_image_only": {
+  "questions": 181,
+  "errors": 0,
+  "anls": 0.011,
+  "anls_by_answer_type": {
+   "abstractive": 0.0,
+   "extractive": 0.0,
+   "list/abstractive": 0.0,
+   "list/extractive": 0.0,
+   "not-answerable": 0.25
+  },
+  "anls_by_doc_kind": {
+   "vector-text": 0.011
+  },
+  "not_answerable_correct": 0.25,
+  "not_answerable_n": 8,
+  "false_abstain_rate": 0.1098,
+  "answer_in_reply": 0.5491,
+  "answer_in_context@5": 0.5804,
+  "page_hit@5": 0.8839,
+  "seconds": 231
+ },
+ "dude_qa_true_text": {
+  "questions": 181,
+  "errors": 0,
+  "anls": 0.011,
+  "anls_by_answer_type": {
+   "abstractive": 0.0,
+   "extractive": 0.0,
+   "list/abstractive": 0.0,
+   "list/extractive": 0.0,
+   "not-answerable": 0.25
+  },
+  "anls_by_doc_kind": {
+   "vector-text": 0.011
+  },
+  "not_answerable_correct": 0.25,
+  "not_answerable_n": 8,
+  "false_abstain_rate": 0.1503,
+  "answer_in_reply": 0.5607,
+  "answer_in_context@5": 0.6071,
+  "page_hit@5": 0.8304,
+  "seconds": 230
+ }
+}
