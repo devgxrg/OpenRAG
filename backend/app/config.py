@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import quote
 from dotenv import load_dotenv
 
 
@@ -36,7 +37,8 @@ class Settings:
         host = os.getenv("POSTGRES_HOST", "localhost")
         port = os.getenv("POSTGRES_PORT", "5432")
         db = os.getenv("POSTGRES_DB", "ragchat")
-        self.DATABASE_URL = os.getenv("DATABASE_URL", f"postgresql://{user}:{pwd}@{host}:{port}/{db}")
+        # quoted: a password with @ or : in it would otherwise break the URL
+        self.DATABASE_URL = os.getenv("DATABASE_URL", f"postgresql://{quote(user, safe='')}:{quote(pwd, safe='')}@{host}:{port}/{db}")
 
         # changing this means re-embedding every document and recalibrating RELEVANCE_MIN_SIMILARITY
         self.EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "ibm-granite/granite-embedding-small-english-r2")
