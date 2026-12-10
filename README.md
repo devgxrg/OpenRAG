@@ -4,6 +4,8 @@ Ask questions about your PDFs and get answers where every sentence links to the 
 
 Live at [chat.crustgrowth.com](https://chat.crustgrowth.com), free and without an account. Built by [Dev Garg](https://github.com/devgxrg).
 
+Not related to [Langflow's OpenRAG](https://github.com/langflow-ai/openrag), a separate project that happens to share the name.
+
 I built OpenRAG to answer questions about a PDF from the PDF itself. Every sentence in an answer is tied to the page it came from, so you can check it, and when the documents don't hold the answer it says so instead of guessing. The language model only words the reply. Finding the passages, deciding whether they're relevant and placing the citations are all done by the system. Most of my time went into reading documents properly: I compared more than 20 OCR tools before settling on LlamaParse, and measured every change on a benchmark I froze before writing any of the pipeline. Parsing and the language model run in the cloud for now, because the free server can't run them. Search, embeddings and storage already run locally, and the cloud parts can be swapped for local models where privacy matters more than speed.
 
 | | |
