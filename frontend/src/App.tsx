@@ -156,9 +156,10 @@ export default function App() {
       await api.ask(chatId, text)
       const msgs = await api.messages(chatId)
       setMessages(msgs)
+      setPending(null)
       setSelected(msgs[msgs.length - 1]?.id ?? null)
       setFocused(null)
-      setChats(await api.chats())
+      api.chats().then(setChats).catch(() => {})
       // the better title is written in the background, pick it up a bit later
       if (first) setTimeout(() => api.chats().then(setChats).catch(() => {}), 4000)
     } catch (e) {
