@@ -4,6 +4,7 @@ import weaviate.classes.config as wvc
 from weaviate.classes.query import Filter
 from weaviate.client import WeaviateClient
 from weaviate.collections.collection import Collection
+from weaviate.exceptions import UnexpectedStatusCodeError
 
 
 
@@ -22,6 +23,15 @@ class VectorStoreManager:
         name = collection_name(chat_id)
         if self.client.collections.exists(name):
             return self.client.collections.get(name)
+        try:
+            return self._create(name)
+        except UnexpectedStatusCodeError:
+            # two uploads to a new chat can finish together and race to create it
+            if self.client.collections.exists(name):
+                return self.client.collections.get(name)
+            raise
+
+    def _create(self, name: str) -> Collection:
         return self.client.collections.create(
             name=name,
             properties=[
